@@ -4,94 +4,75 @@ import { catchError, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../services/auth.service';
-import { TokenService } from '../services/token.service';
 
-// 🚀 Interceptor'ı bypass etmek için kullanacağımız sihirli token'ı buraya tanımlıyoruz.
-// Servis dosyasında istek atarken bunu tetikleyeceğiz.
 export const BYPASS_INTERCEPTOR = new HttpContextToken<boolean>(() => false);
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const messageServiceToast = inject(MessageService);
-  const authService = inject(AuthService)
+  const authService = inject(AuthService);
   const router = inject(Router);
-  const _url = req.url.toLowerCase();
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-
-      // 🔥 GÖZÜNÜN YAŞINA BAKMA KANKS: Eğer istek bypass edilmek istendiyse,
-      // Interceptor hiçbir işleme girmeden hatayı fırlatıp aradan çekiliyor!
+      // Bypass: çağıran taraf hatayı kendi yönetsin (toast atma)
       if (req.context.get(BYPASS_INTERCEPTOR) === true) {
         return throwError(() => error);
       }
 
       let errorMessage = 'Beklenmedik bir hata oluştu!';
+      const isLoginPage =
+        router.url.includes('/auth/login') ||
+        router.url.includes('/customer-auth/login');
 
       if (error.error instanceof ErrorEvent) {
         errorMessage = `Bağlantı Hatası: ${error.error.message}`;
       } else {
+        // Backend mesajını farklı şemalardan çıkar
         const backendMessage =
           error.error?.detail ||
           error.error?.message ||
-          (error.error?.error && Array.isArray(error.error.error) ? error.error.error[0] : null);
+          (Array.isArray(error.error?.error) ? error.error.error[0] : null) ||
+          (Array.isArray(error.error?.errorMessages) ? error.error.errorMessages[0] : null);
 
-        // Eğer hata 401 ise, nerede olursak olalım 
-        // Arkadan gelen çoklu istekler hafızayı ezmesin diye İSTİSNASIZ temizliyoruz!
+        // ==================== 401 ====================
         if (error.status === 401) {
-          // Hangi token 401 aldı?
-          // const isCustomerRequest = req.url.includes('/customersauth')
-          //                        || req.url.includes('/customersprofile')
-          //   || req.url.includes('/customersmanagement');
-          
-          const isCustomerRequest = _url.includes('customer');
-          
-          const tokenService = inject(TokenService);
-
-          // ✅ SADECE auth ile ilgili olanları temizle
-          const rememberMe = localStorage.getItem('rememberedEmail');
-          localStorage.removeItem('token'); // Token'ı sil
-          localStorage.removeItem('fullName');
-          localStorage.removeItem('email');
-          // localStorage.removeItem('refreshToken'); // Varsa
-
-          // ✅ 'rememberedEmail' KULLANICI İSTEĞİYLE KORUNUR
-          if (!rememberMe) {
-            localStorage.removeItem('rememberedEmail');
-          }
-
-          // AuthService'deki state'leri de temizle
-          authService.clearSession(); // AuthService'de bir metot oluştur
+          authService.clearSession(); // token + refreshToken + fullName + email temizlenir
+          // rememberedEmail logout() içinde korunuyor
 
           if (error.error?.error === 'SecurityStampMismatch') {
             errorMessage = 'Güvenlik nedeniyle tüm oturumlarınız sonlandırıldı!';
+          } else if (isLoginPage) {
+            errorMessage = backendMessage || 'Kullanıcı adı veya şifre hatalı!';
           } else {
-            errorMessage = backendMessage || 'Oturumunuz geçersiz veya şifre hatalı!';
+            errorMessage = 'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.';
           }
 
-          // Login sayfasına yönlendir (sonsuz döngüyü engelle)
-          if (!router.url.includes('/auth/login')) {
-            router.navigate(['/auth/login']);
-          }
-
+          // Önce toast, sonra navigate (toast kaybolmasın)
           messageServiceToast.add({
             severity: 'error',
             summary: 'Hata',
             detail: errorMessage
           });
 
+          if (!isLoginPage) {
+            router.navigate(['/auth/login'], {
+              queryParams: { returnUrl: router.url }
+            });
+          }
+
           return throwError(() => error);
         }
+
+        // ==================== DİĞER HATALAR ====================
         switch (error.status) {
           case 400:
-            // Şifre yanlış hataları genelde 401 veya 400 düşer, ikisinde de bu mesajı yakala
-            // .NET Identity'den gelen "E-posta veya şifre hatalı." mesajını doğrudan yakalayıp basıyoruz!
-            errorMessage = backendMessage || 'Kullanıcı adı veya şifre hatalı!';
+            errorMessage = backendMessage || 'Geçersiz istek. Lütfen bilgileri kontrol edin.';
             break;
           case 403:
-            errorMessage = 'Bu işlem için yetkiniz bulunmuyor!';
+            errorMessage = backendMessage || 'Bu işlem için yetkiniz bulunmuyor!';
             break;
           case 404:
-            errorMessage = 'Sunucu hatası: :(';
+            errorMessage = backendMessage || 'İstenen kaynak bulunamadı.';
             break;
           case 429:
             errorMessage = 'Çok fazla istek attınız! Lütfen biraz bekleyin.';
@@ -101,10 +82,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
             break;
           default:
             errorMessage = backendMessage || `Bir hata oluştu (Kod: ${error.status})`;
+            break;
         }
       }
 
-      // Ekrana şık snackbar'ı basıyoruz
       messageServiceToast.add({
         severity: 'error',
         summary: 'Hata',

@@ -5,10 +5,12 @@
     <!-- Header -->
     <div class="p-button-list">
         <h2>Kapsam Kategorileri</h2>
-        <p>Koruma paketi kapsamlarını kategorize edebilir, yönetebilirsin.</p>      
+        <p>Koruma paketi kapsamlarını kategorize edebilir, yönetebilirsin.</p>  
+        @if (canCreate()) {    
         <p-button (click)="openCreateDialog()" icon="ri-add-large-line" pTooltip="Yeni Kategori Ekle"
           tooltipPosition="top" [raised]="true" class="p-button-add">
         </p-button>
+        }
         <p-button severity="contrast" icon="ri-reset-left-fill" pTooltip="Yenile" tooltipPosition="top"
           (onClick)="refreshData()" [loading]="isLoading()" [raised]="true" class="p-button-reset">
         </p-button>
@@ -56,12 +58,16 @@
             </td>
             <td >
               <div class="category-actions">
+                @if (canUpdate()) {
                 <button pButton class="p-button-text p-button-primary p-button-rounded btn-edit" icon="ri-edit-line"
                   pTooltip="Düzenle" tooltipPosition="top" (click)="openEditDialog(category)">
                 </button>
+                }
+                @if (canDelete()) {
                 <button pButton class="p-button-text p-button-danger p-button-rounded btn-delete" icon="ri-delete-bin-line"
                   pTooltip="Sil" tooltipPosition="top" (click)="deleteCategory(category.id, category.name)">
                 </button>
+                }
               </div>
             </td>
           </tr>

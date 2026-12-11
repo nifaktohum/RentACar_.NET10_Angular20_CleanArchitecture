@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Application.Specifications;
 using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Enum;
 using LinqKit;
 
 namespace Application.Common.Helpers.Filters;

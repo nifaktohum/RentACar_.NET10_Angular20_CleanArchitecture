@@ -1,5 +1,5 @@
 using Application.Common.Paging;
-using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Enum;
 
 namespace Application.Specifications;
 

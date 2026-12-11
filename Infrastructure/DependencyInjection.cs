@@ -39,6 +39,8 @@ public static class DependencyInjection
     _services.AddScoped<IBenefitCategoryRepository, BenefitCategoryRepository>();
     _services.AddScoped<IReservationNumberGenerator, ReservationNumberGenerator>();
     _services.AddScoped<IReservationRepository, ReservationRepository>();
+    _services.AddScoped<IRentalRepository, RentalRepository>();
+    _services.AddScoped<IRentalNumberGenerator, RentalNumberGenerator>();
 
 
     // Rate Limiting ve Kimlik Doğrulama Seçeneklerini (Options Pattern) bağlıyoruz 
@@ -109,6 +111,7 @@ public static class DependencyInjection
     _services.AddScoped<IVehicleImageService, VehicleImageService>();
     _services.AddScoped<ICustomerRepository, CustomerRepository>();
     _services.AddScoped<ICustomerContext, CustomerContext>();
+    _services.AddScoped<IInspectionFileService, InspectionFileService>();
 
     return _services;
   }

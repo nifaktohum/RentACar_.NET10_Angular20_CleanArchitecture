@@ -17,8 +17,9 @@
         <p-step [value]="1">Müşteri</p-step>
         <p-step [value]="2">Tarih &amp; Şube</p-step>
         <p-step [value]="3">Araç</p-step>
-        <p-step [value]="4">Ekstralar</p-step>
-        <p-step [value]="5">Özet</p-step>
+        <p-step [value]="4">Koruma Paketi</p-step>
+        <p-step [value]="5">Ekstralar</p-step>
+        <p-step [value]="6">Özet</p-step>
       </p-step-list>
 
       <p-step-panels>
@@ -85,60 +86,38 @@
               <div class="form-grid">
                 <div class="field">
                   <label>Alış Şubesi <span class="required">*</span></label>
-                  <p-select
-                    [options]="branches()"
-                    optionLabel="name"
-                    [ngModel]="selectedPickupBranch()"
+                  <p-select [options]="branches()" optionLabel="name" [ngModel]="selectedPickupBranch()"
                     (ngModelChange)="selectedPickupBranch.set($event); onDatesOrBranchChanged(); saveDraft()"
-                    placeholder="Şube seç"
-                    [filter]="true"
-                    filterBy="name"
-                    class="w-full">
-                    </p-select>
+                    placeholder="Şube seç" [filter]="true" filterBy="name" class="w-full">
+                  </p-select>
                 </div>
 
                 <div class="field">
                   <label>İade Şubesi</label>
-                  <p-select
-                    [options]="branches()"
-                    optionLabel="name"
-                    [ngModel]="selectedReturnBranch()"
+                  <p-select [options]="branches()" optionLabel="name" [ngModel]="selectedReturnBranch()"
                     (ngModelChange)="selectedReturnBranch.set($event); saveDraft()"
-                    placeholder="Farklı şube (opsiyonel)"
-                    [showClear]="true"
-                    [filter]="true"
-                    filterBy="name"
+                    placeholder="Farklı şube (opsiyonel)" [showClear]="true" [filter]="true" filterBy="name"
                     class="w-full">
-                    </p-select>
+                  </p-select>
                   <small class="field-hint">Boş bırakılırsa alış şubesi ile aynıdır.</small>
                 </div>
 
                 <div class="field">
                   <label>Başlangıç Tarihi <span class="required">*</span></label>
-                  <p-datepicker
-                    [ngModel]="plannedStartDate()"
+                  <p-datepicker [ngModel]="plannedStartDate()"
                     (ngModelChange)="plannedStartDate.set($event); onDatesOrBranchChanged(); saveDraft()"
-                    [minDate]="today"
-                    dateFormat="dd.mm.yy"
-                    placeholder="Başlangıç seç"
-                    appendTo="body"
-                    [panelStyle]="{ width: 'min-content' }"
-                    class="w-full">
-                    </p-datepicker>
+                    [minDate]="today" dateFormat="dd.mm.yy" placeholder="Başlangıç seç" appendTo="body"
+                    [panelStyle]="{ width: 'min-content' }" class="w-full">
+                  </p-datepicker>
                 </div>
 
                 <div class="field">
                   <label>Bitiş Tarihi <span class="required">*</span></label>
-                  <p-datepicker
-                    [ngModel]="plannedEndDate()"
+                  <p-datepicker [ngModel]="plannedEndDate()"
                     (ngModelChange)="plannedEndDate.set($event); onDatesOrBranchChanged(); saveDraft()"
-                    [minDate]="minReturnDate()"
-                    dateFormat="dd.mm.yy"
-                    placeholder="Bitiş seç"
-                    appendTo="body"
-                    [panelStyle]="{ width: 'min-content' }"
-                    class="w-full">
-                    </p-datepicker>
+                    [minDate]="minReturnDate()" dateFormat="dd.mm.yy" placeholder="Bitiş seç" appendTo="body"
+                    [panelStyle]="{ width: 'min-content' }" class="w-full">
+                  </p-datepicker>
                 </div>
               </div>
 
@@ -212,8 +191,131 @@
           </ng-template>
         </p-step-panel>
 
-        <!-- ==================== STEP 4: EXTRALAR ==================== -->
+        <!-- ==================== STEP 4: KORUMA PAKETİ ==================== -->
         <p-step-panel [value]="4">
+          <ng-template #content let-activateCallback="activateCallback">
+            <div class="step-content protection-step">
+
+              <!-- Görseldeki üst bilgi çubuğu -->
+              <div class="top-bar">
+                <div class="total-price-header">
+                  Toplam: <strong>{{ grandTotal() | currency: 'TRY' : '₺' : '1.0-2' }}</strong>
+                </div>
+              </div>
+
+              @if (isLoadingProtection()) {
+              <div class="loading-state">
+                <i class="ri-loader-4-line spin"></i>
+                <span>Koruma paketleri yükleniyor...</span>
+              </div>
+              } @else if (allProtectionPackages().length === 0) {
+              <div class="empty-state">
+                <i class="ri-shield-line"></i>
+                <p>Aktif koruma paketi bulunamadı.</p>
+              </div>
+              } @else {
+              <div class="protection-grid">
+
+                @for (pkg of allProtectionPackages(); track pkg.id) {
+                @let pricing = getActivePricing(pkg);
+                <div class="protection-card" [class.selected]="isProtectionSelected(pkg.id)"
+                  (click)="selectProtectionPackage(pkg)">
+
+                  @if (pkg.isRecommended) {
+                  <div class="recommended-badge">Önerilen</div>
+                  }
+
+                  <div class="card-header">
+                    <div class="radio-circle" [class.checked]="isProtectionSelected(pkg.id)">
+                      @if (isProtectionSelected(pkg.id)) {
+                      <div class="inner-dot"></div>
+                      }
+                    </div>
+                    <h3 class="package-name">{{ pkg.name }}</h3>
+                  </div>
+
+                  <!-- Yıldızlar -->
+                  <div class="stars">
+                    @for (star of [1,2,3,4,5]; track star) {
+                    <i class="ri-star-fill" [class.filled]="star <= pkg.starRating"></i>
+                    }
+                  </div>
+
+                  <!-- Fiyat / Muafiyet Başlığı -->
+                  <div class="price-section">
+                    @if (pricing?.deductibleAmount) {
+                    <span class="deductible-amount">{{ pricing!.deductibleAmount | currency: 'TRY' : '₺' : '1.0-2'
+                      }}</span>
+                    <span class="price-label">Muafiyet</span>
+                    } @else {
+                    <span class="deductible-amount">Muafiyetsiz</span>
+                    <span class="price-label">Muafiyet</span>
+                    }
+                  </div>
+
+                  <!-- Özellikler Listesi -->
+                  <div class="benefits-list">
+                    @if (pkg.benefits && pkg.benefits.length > 0) {
+                    @for (b of pkg.benefits; track b.id) {
+                    <div class="benefit-item" [class.included]="b.isActive">
+                      @if (b.isActive) {
+                      <i class="ri-check-line text-success"></i>
+                      <span class="benefit-text">{{ b.name }}</span>
+                      } @else {
+                      <i class="ri-close-line text-muted"></i>
+                      <span class="benefit-text text-muted">{{ b.name }}</span>
+                      }
+                      <i class="ri-information-line info-icon" pTooltip="{{ b.description || b.name }}"></i>
+                    </div>
+                    }
+                    } @else {
+                    <div class="benefit-item text-muted">Özellik bilgisi yok.</div>
+                    }
+                  </div>
+
+                  <!-- Alt Fiyat (Dahil veya Günlük Fiyat) -->
+                  <div class="card-footer">
+                    @if (pricing?.dailyPrice) {
+                    <div class="price-daily">
+                      {{ pricing!.dailyPrice | currency: 'TRY' : '₺' : '1.0-2' }} <span class="per-day">TL / Gün</span>
+                    </div>
+                    } @else {
+                    <div class="price-daily included">Dahil</div>
+                    }
+                  </div>
+
+                </div>
+                }
+              </div>
+              }
+
+              <!-- Seçim Özeti -->
+              <div class="selection-summary">
+                <h4>Rezervasyon Ayrıntıları</h4>
+                <div class="summary-list">
+                  <div class="summary-item">
+                    <i class="ri-checkbox-circle-fill text-success"></i>
+                    {{ getCustomerDisplayName(selectedCustomer()) }}
+                  </div>
+                  <div class="summary-item">
+                    <i class="ri-checkbox-circle-fill text-success"></i>
+                    {{ selectedProtectionPackage()?.name || 'Koruma paketi seçilmedi' }}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="step-actions">
+              <p-button label="Geri" severity="secondary" (onClick)="activateCallback(3)"></p-button>
+              <p-button label="İleri" icon="ri-arrow-right-line" iconPos="right"
+                (onClick)="activateCallback(5)"></p-button>
+            </div>
+          </ng-template>
+        </p-step-panel>
+
+        <!-- ==================== STEP 5: EXTRALAR ==================== -->
+        <p-step-panel [value]="5">
           <ng-template #content let-activateCallback="activateCallback">
             <div class="step-content">
               <h3>Ekstralar</h3>
@@ -252,22 +354,17 @@
                   </div>
 
                   @if (isExtraSelected(extra.id)) {
-                    <div class="extra-quantity">
-                    <p-inputnumber
-                      [ngModel]="getExtraQuantity(extra.id)"
-                      (ngModelChange)="updateExtraQuantity(extra.id, $event)"
-                      [min]="1"
-                      [showButtons]="true"
-                      buttonLayout="horizontal"
-                      [step]="1"
-                      incrementButtonIcon="ri-add-line"
-                      decrementButtonIcon="ri-subtract-line"
-                      class="qty-input">
-                      </p-inputnumber>
-                      <span class="extra-total">
-                        {{ calculateExtraPrice({ extra, quantity: getExtraQuantity(extra.id) }) | currency: 'TRY' : '₺' : '1.0-2' }}
-                      </span>
-                    </div>
+                  <div class="extra-quantity">
+                    <p-inputnumber [ngModel]="getExtraQuantity(extra.id)"
+                      (ngModelChange)="updateExtraQuantity(extra.id, $event)" [min]="1" [showButtons]="true"
+                      buttonLayout="horizontal" [step]="1" incrementButtonIcon="ri-add-line"
+                      decrementButtonIcon="ri-subtract-line" class="qty-input">
+                    </p-inputnumber>
+                    <span class="extra-total">
+                      {{ calculateExtraPrice({ extra, quantity: getExtraQuantity(extra.id) }) | currency: 'TRY' : '₺' :
+                      '1.0-2' }}
+                    </span>
+                  </div>
                   }
                 </div>
                 }
@@ -276,15 +373,15 @@
             </div>
 
             <div class="step-actions">
-              <p-button label="Geri" severity="secondary" (onClick)="activateCallback(3)"></p-button>
+              <p-button label="Geri" severity="secondary" (onClick)="activateCallback(4)"></p-button>
               <p-button label="İleri" icon="ri-arrow-right-line" iconPos="right"
-                (onClick)="activateCallback(5)"></p-button>
+                (onClick)="activateCallback(6)"></p-button>
             </div>
           </ng-template>
         </p-step-panel>
 
         <!-- ==================== STEP 5: ÖZET ==================== -->
-        <p-step-panel [value]="5">
+        <p-step-panel [value]="6">
           <ng-template #content let-activateCallback="activateCallback">
             <div class="step-content">
               <h3>Özet ve Onay</h3>
@@ -320,6 +417,15 @@
                       <small>({{ plannedDays() }} gün)</small>
                     </span>
                   </div>
+                  @if (selectedProtectionPackage(); as pkg) {
+                  <div class="summary-item">
+                    <span class="summary-label">Koruma Paketi</span>
+                    <span class="summary-value">
+                      {{ pkg.name }}
+                      <small>({{ getProtectionLevelLabel(pkg.protectionLevel) }})</small>
+                    </span>
+                  </div>
+                  }
                 </div>
 
                 <div class="summary-section price-section">
@@ -334,6 +440,17 @@
                     <span>{{ calculateExtraPrice(se) | currency: 'TRY' : '₺' : '1.0-2' }}</span>
                   </div>
                   }
+                  }
+                  @if (selectedProtectionPackage(); as pkg) {
+                  <div class="price-row extra">
+                    <span>{{ pkg.name }} (×{{ plannedDays() }} gün)</span>
+                    <span>{{ protectionTotalPrice() | currency: 'TRY' : '₺' : '1.0-2' }}</span>
+                  </div>
+                  } @else {
+                  <div class="price-row extra">
+                    <span>Koruma Paketi</span>
+                    <span>Seçilmedi</span>
+                  </div>
                   }
                   <p-divider></p-divider>
                   <div class="price-row total">
@@ -353,19 +470,14 @@
 
               <div class="field">
                 <label>Notlar</label>
-                <textarea
-                  pTextarea
-                  [ngModel]="notes()"
-                  (ngModelChange)="notes.set($event); saveDraft()"
-                  rows="3"
-                  placeholder="Müşteri talebi, özel not... (opsiyonel)"
-                  class="w-full">
+                <textarea pTextarea [ngModel]="notes()" (ngModelChange)="notes.set($event); saveDraft()" rows="3"
+                  placeholder="Müşteri talebi, özel not... (opsiyonel)" class="w-full">
                   </textarea>
               </div>
             </div>
 
             <div class="step-actions">
-              <p-button label="Geri" severity="secondary" (onClick)="activateCallback(4)"></p-button>
+              <p-button label="Geri" severity="secondary" (onClick)="activateCallback(5)"></p-button>
               <p-button label="Rezervasyon Oluştur" icon="ri-check-line" [loading]="isSubmitting()"
                 [disabled]="!isAllValid()" (onClick)="submit()"></p-button>
             </div>

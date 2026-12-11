@@ -1,6 +1,6 @@
 using Application.Behaviors;
 using Application.Features.Reservations.Specifications;
-using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Enum;
 using Domain.Entities.Vehicles;
 using Domain.Exceptions;
 using Domain.Repositories;

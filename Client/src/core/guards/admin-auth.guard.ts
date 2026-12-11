@@ -6,8 +6,12 @@ export const adminAuthGuard: CanActivateFn = (_route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  if (authService.isAuthenticated()) {
+  if (authService.isAuthenticated() && !authService.isTokenExpired()) {
     return true;
+  }
+
+  if (authService.getToken()) {
+    authService.logout();  // expired token'ı temizle
   }
 
   // Giriş sonrası kullanıcıyı kaldığı yere geri götür

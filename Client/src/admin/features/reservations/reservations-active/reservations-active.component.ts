@@ -197,11 +197,18 @@ getActiveTotalCount(): number {
     this.router.navigate(['/admin/reservations/detail', reservation.id]);
   }
 
-  // ==================== ARAÇ TESLİM ET (Confirmed → Active) ====================
+  // ==================== ARAÇ TESLİM ET (Yönlendirme) ====================
   openActivateDialog(reservation: Reservation): void {
-    this.activatingReservation.set(reservation);
-    this.activatePickupAt.set(new Date());
-    this.showActivateDialog.set(true);
+    this.router.navigate(['/admin/inspections', reservation.id, 'pickup'], {
+      queryParams: { type: 'reservation' }
+    });
+  }
+
+  // ==================== İADE AL (Yönlendirme) ====================
+  openCompleteDialog(reservation: Reservation): void {
+    this.router.navigate(['/admin/inspections', reservation.id, 'return'], {
+      queryParams: { type: 'reservation' }
+    });
   }
 
   confirmActivate(): void {
@@ -233,13 +240,6 @@ getActiveTotalCount(): number {
       },
       complete: () => this.isActivating.set(false)
     });
-  }
-
-  // ==================== İADE AL (Active → Completed) ====================
-  openCompleteDialog(reservation: Reservation): void {
-    this.completingReservation.set(reservation);
-    this.completeReturnAt.set(new Date());
-    this.showCompleteDialog.set(true);
   }
 
   confirmComplete(): void {

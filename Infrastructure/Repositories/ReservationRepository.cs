@@ -36,4 +36,34 @@ public sealed class ReservationRepository : Repository<Reservation, AppDbContext
 
     return await query.CountAsync(cancellationToken);
   }
+
+  public async Task<Reservation?> GetReservationWithDetailsAsync(Guid id, CancellationToken cancellationToken = default)
+  {
+    return await _context.Reservations
+    .AsSplitQuery()
+    .Include(r => r.Customer)
+    .Include(r => r.Vehicle)
+    .Include(r => r.PickupBranch)
+    .Include(r => r.ReturnBranch)
+    .Include(r => r.ProtectionPackage)
+    .Include("Extras.Extra")
+    .Include(r => r.Inspections)
+        .ThenInclude(i => i.Damages)
+    .Include(r => r.Inspections)
+        .ThenInclude(i => i.Photos)
+    .FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted, cancellationToken);
+
+    // return await _context.Reservations
+    //     .Include(r => r.Customer)
+    //     .Include(r => r.Vehicle)
+    //     .Include(r => r.PickupBranch)
+    //     .Include(r => r.ReturnBranch)
+    //     .Include(r => r.ProtectionPackage)
+    //     .Include("Extras.Extra")
+    //     .Include(r => r.Inspections)
+    //         .ThenInclude(i => i.Damages)
+    //     .Include(r => r.Inspections)
+    //         .ThenInclude(i => i.Photos)
+    //     .FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted, cancellationToken);
+  }
 }

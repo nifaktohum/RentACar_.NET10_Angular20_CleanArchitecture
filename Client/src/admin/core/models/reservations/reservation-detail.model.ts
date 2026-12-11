@@ -32,6 +32,12 @@ export interface ReservationDetail extends Reservation {
   isDepositRefunded?: boolean;
   refundedAmount?: number;
   forfeitedAmount?: number;
+  // ✅ YENİ — Koruma Paketi
+  protectionPackageId?: string;
+  protectionPackageName?: string;
+  protectionDailyPrice?: number;
+  protectionDeductibleAmount?: number;
+  protectionTotalPrice: number;
 }
 
 export interface ReservationExtra {

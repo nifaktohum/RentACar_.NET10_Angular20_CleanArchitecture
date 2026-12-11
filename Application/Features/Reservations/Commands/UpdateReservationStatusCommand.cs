@@ -2,6 +2,7 @@ using Application.Behaviors;
 using Application.Features.Reservations.Dto.Responses;
 using Application.Features.Reservations.Specifications;
 using Domain.Entities.Customers;
+using Domain.Entities.Reservations.Enum;
 using Domain.Entities.Reservations;
 using Domain.Entities.Vehicles;
 using Domain.Exceptions;
@@ -238,7 +239,14 @@ public sealed class UpdateReservationStatusCommandHandler(
         CompletedAt: reservation.CompletedAt,
         CancelledAt: reservation.CancelledAt,
         CancellationReason: reservation.CancellationReason,
-        Extras: reservation.Extras.Select(e => new RentalExtraDto(
+        // ---------- Koruma Paketi ----------
+        ProtectionPackageId: reservation.ProtectionPackageId,
+        ProtectionPackageName: reservation.ProtectionPackage?.Name,
+        ProtectionDailyPrice: reservation.ProtectionDailyPrice,
+        ProtectionDeductibleAmount: reservation.ProtectionDeductibleAmount,
+        ProtectionTotalPrice: reservation.ProtectionTotalPrice,
+        // ---------- Extra Paketleri ----------
+        Extras: reservation.Extras.Select(e => new ReservationExtraDto(
             ExtraId: e.ExtraId,
             Name: e.Extra.Name,
             UnitPrice: e.UnitPrice,

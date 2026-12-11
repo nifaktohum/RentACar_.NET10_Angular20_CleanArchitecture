@@ -100,6 +100,7 @@
 
     <div class="admin-actions">
       <!-- KARA LİSTE -->
+      @if (canManageBlacklist()) {
       @if (!c.isBlacklisted) {
       <button type="button" class="action-btn danger" (click)="openBlacklistDialog()">
         <i class="ri-forbid-2-line"></i>
@@ -119,17 +120,21 @@
         <i class="ri-arrow-right-line action-arrow"></i>
       </button>
       }
+      }
 
       <!-- FINDEKS -->
-      <button type="button" class="action-btn info" (click)="openFindeksDialog()">
-        <i class="ri-line-chart-line"></i>
-        <div class="action-text">
-          <span class="action-title">Findeks Güncelle</span>
-          <span class="action-desc">Kredi skorunu güncelle</span>
-        </div>
-        <i class="ri-arrow-right-line action-arrow"></i>
-      </button>
+       @if (canUpdateFindeks()) {
+         <button type="button" class="action-btn info" (click)="openFindeksDialog()">
+           <i class="ri-line-chart-line"></i>
+           <div class="action-text">
+             <span class="action-title">Findeks Güncelle</span>
+             <span class="action-desc">Kredi skorunu güncelle</span>
+            </div>
+            <i class="ri-arrow-right-line action-arrow"></i>
+          </button>
+        }
     </div>
+    
 
     <!-- KARA LİSTE NEDENİ -->
     @if (c.isBlacklisted && c.blacklistReason) {
@@ -331,17 +336,10 @@
 
 </div>
 
-<app-blacklist-dialog
-  [(visible)]="blacklistDialogVisible"
-  [customerId]="customerId()"
-  [customerName]="fullName()"
+<app-blacklist-dialog [(visible)]="blacklistDialogVisible" [customerId]="customerId()" [customerName]="fullName()"
   (onSuccess)="onBlacklistSuccess()">
-  </app-blacklist-dialog>
+</app-blacklist-dialog>
 
-<app-findeks-dialog
-  [(visible)]="findeksDialogVisible"
-  [customerId]="customerId()"
-  [customerName]="fullName()"
-  [currentScore]="customer()?.findeksScore ?? null"
-  (onSuccess)="onFindeksSuccess()">
-  </app-findeks-dialog>
+<app-findeks-dialog [(visible)]="findeksDialogVisible" [customerId]="customerId()" [customerName]="fullName()"
+  [currentScore]="customer()?.findeksScore ?? null" (onSuccess)="onFindeksSuccess()">
+</app-findeks-dialog>

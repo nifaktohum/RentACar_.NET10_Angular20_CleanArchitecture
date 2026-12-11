@@ -1,5 +1,5 @@
 using Application.Features.Reservations.Dto.Responses;
-using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Enum;
 using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;

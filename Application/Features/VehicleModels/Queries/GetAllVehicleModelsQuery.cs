@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Common.Extensions;
 using Application.Common.Models;
 using Application.Features.VehicleModels.Dto;
@@ -11,6 +12,7 @@ using TS.Result;
 
 namespace Application.Features.VehicleModels.Queries;
 
+[Permission("VehicleModels.Read")]
 public sealed record GetAllVehicleModelsQuery : VehicleSpecParams, IRequest<Result<PagedResponse<VehicleModelListDto>>>;
 
 public sealed class GetAllVehicleModelsQueryHandler(

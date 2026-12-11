@@ -1,5 +1,5 @@
+using Application.Behaviors;
 using Application.Features.VehicleModels.Dto;
-using Application.Features.Vehicles.Specifications;
 using Domain.Repositories;
 using Domain.Repositories.Vehicles;
 using MediatR;
@@ -8,6 +8,7 @@ using TS.Result;
 
 namespace Application.Features.VehicleModels.Queries;
 
+[Permission("VehicleModels.Read")]
 public sealed record GetVehicleModelByIdQuery(Guid Id) : IRequest<Result<VehicleModelDetailDto>>;
 
 public sealed class GetVehicleModelByIdQueryHandler(

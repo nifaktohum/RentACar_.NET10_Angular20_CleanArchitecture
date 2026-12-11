@@ -5,8 +5,11 @@
       <h3>Dinamik Rol Tanımlamaları</h3>
       <p>Sistemdeki rolleri, açıklamalarını ve aktif kullanıcı sayılarını buradan yönetebilirsiniz.</p>
 
-      <p-button (onClick)="openRoleDialog()" class="p-button-add" icon="ri-add-large-line" pTooltip="Şube Ekle"
-        tooltipPosition="top" pRipple [raised]="true"></p-button>
+      @if (canCreate()) {
+      <p-button (onClick)="openRoleDialog()" class="p-button-add" icon="ri-add-large-line" pTooltip="Rol Ekle"
+        tooltipPosition="top" pRipple [raised]="true">
+      </p-button>
+      }
       <p-button class="p-button-menu" severity="info" icon="ri-menu-line" [raised]="true" pRipple></p-button>
       <p-button class="p-button-reset" severity="contrast" icon="ri-reset-left-fill" pTooltip="Yenile"
         tooltipPosition="top" (onClick)=" refreshData()" [loading]="isLoading()" [raised]="true"></p-button>
@@ -48,16 +51,20 @@
             <!-- // İşlemler -->
             <td style="text-align: center;">
               <div class="action-buttons">
+                @if (canManagePermissions()) {
                 <button pButton icon="ri-shield-keyhole-line ri-1x"
                   class="p-button-rounded p-button-text btn-permission" (click)="openPermissionDialog(role)"
                   pTooltip="Yetkileri Yönet" title="Yetkiler" tooltipPosition="top">
-                </button>
+                </button> }
+                @if (canUpdate()) {
                 <button pButton icon="ri-edit-line ri-1x" class="p-button-rounded p-button-text btn-edit"
                   title="Düzenle" (click)="openEditRoleDialog(role)">
                 </button>
+                }
+                @if (canDelete() && role.id.toUpperCase() !== adminId().toUpperCase()) {
                 <button pButton icon="ri-delete-bin-line ri-1x" class="p-button-rounded p-button-text btn-delete"
-                  title="Sil" (click)="deleteRole(role.id, role.name)">
-                </button>
+                  (click)="deleteRole(role.id, role.name)" pTooltip="Sil" tooltipPosition="top"></button>
+                }
               </div>
             </td>
           </tr>
@@ -111,7 +118,7 @@
   [style]="{ width: '500px', margin: '20px' }" [draggable]="false" [resizable]="false" styleClass="modern-dialog">
   <div class="permission-list-container">
 
-    @for (perm of computedPermissions(); track perm.id) {
+    @for (perm of rolePermissions(); track perm.id) {
     <div class="permission-item">
       <div class="permission-info">
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -121,8 +128,12 @@
         <small class="text-muted">{{ perm.description }}</small>
       </div>
 
-      <p-toggleSwitch [ngModel]="perm.isActive" ngDefaultControl (click)="onToggleClick(perm, $event)">
-      </p-toggleSwitch>
+      <p-toggleSwitch
+        [ngModel]="perm.isActive"
+        ngDefaultControl
+        [disabled]="!canTogglePermission()"
+        (click)="onToggleClick(perm, $event)">
+        </p-toggleSwitch>
     </div>
     } @empty {
     <p class="table-empty-message">Bu role ait izin bulunamadı.</p>

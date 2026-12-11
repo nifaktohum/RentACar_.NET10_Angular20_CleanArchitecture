@@ -43,6 +43,9 @@ public sealed class GetReservationListQueryHandler(
         DepositAmount: r.DepositAmount,
         DepositPaid: r.DepositPaid,
         FullPaymentPaid: r.FullPaymentPaid,
+        ProtectionPackageId: r.ProtectionPackageId,
+        ProtectionPackageName: r.ProtectionPackage?.Name,
+        ProtectionTotalPrice: r.ProtectionTotalPrice,
         CreatedAt: r.CreatedAt
     )).ToList();
 

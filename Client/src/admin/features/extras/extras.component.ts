@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ExtraService } from '../../core/services/extra.service';
 import { MessageService } from 'primeng/api';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
@@ -14,6 +14,7 @@ import { SelectModule } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { PermissionService } from '../../core/services/permission.service';
 
 
 @Component({
@@ -41,6 +42,7 @@ export class ExtrasComponent {
   private messageService = inject(MessageService);
   private customConfirmDialogService = inject(CustomConfirmDialogService);
   private breadcrumbService = inject(BreadcrumbService);
+  private permissionService = inject(PermissionService);
 
   // ==================== SIGNALS ====================
   readonly extras = signal<ExtraSummary[]>([]);
@@ -64,6 +66,12 @@ export class ExtrasComponent {
   // Sıralama 
   readonly sortField = signal<string>('displayOrder');
   readonly sortOrder = signal<number>(1);
+
+  // ✅ İZİNLER
+  readonly canCreate = computed(() => this.permissionService.hasPermission('Extras.Create'));
+  readonly canUpdate = computed(() => this.permissionService.hasPermission('Extras.Update'));
+  readonly canDelete = computed(() => this.permissionService.hasPermission('Extras.Delete'));
+  readonly canToggleStatus = computed(() => this.permissionService.hasPermission('Extras.Update'));
 
   // Breadcrumb
   readonly breadcrumbs = signal<BreadCrumbModel[]>([
@@ -172,7 +180,14 @@ export class ExtrasComponent {
                 life: 3000
               });
               this.loadExtras();
+              return; // ✅ BUG FIX: Çıkış yap
             }
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Hata',
+              detail: response.errorMessages?.[0] || 'Ekstra hizmet silinemedi.',
+              life: 3000
+            });
           },
           error: (err) => {
             this.messageService.add({
@@ -181,9 +196,8 @@ export class ExtrasComponent {
               detail: err?.error?.message || 'Ekstra hizmet silinirken bir hata oluştu.',
               life: 3000
             });
-            console.error(err);
           }
-        })
+        });
       },
       () => {
         this.messageService.add({
@@ -193,9 +207,9 @@ export class ExtrasComponent {
           life: 3000
         });
       }
-    )
+    );
   }
-
+  
   toggleStatus(extra: ExtraSummary): void {
     const newStatus = !extra.isActive;
 
@@ -213,7 +227,14 @@ export class ExtrasComponent {
                 life: 3000
               });
               this.loadExtras();
+              return; // ✅ BUG FIX: Çıkış yap
             }
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Hata',
+              detail: response.errorMessages?.[0] || 'Durum değiştirilemedi.',
+              life: 3000
+            });
           },
           error: (err) => {
             this.messageService.add({
@@ -222,14 +243,13 @@ export class ExtrasComponent {
               detail: err?.error?.message || 'Durum değiştirilemedi.',
               life: 3000
             });
-            console.error(err);
           }
         });
       },
       () => {
         this.messageService.add({
-          severity: 'error',
-          summary: 'Hata',
+          severity: 'info',
+          summary: 'İptal Edildi',
           detail: `Durum değişikliği iptal edildi: ${extra.name}`,
           life: 3000
         });

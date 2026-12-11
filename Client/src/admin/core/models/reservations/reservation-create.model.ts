@@ -1,6 +1,5 @@
-
 export interface CreateReservationExtra {
-  extraId: string;
+  extraProductId: string;
   quantity: number;
 }
 
@@ -9,8 +8,9 @@ export interface CreateReservationRequest {
   vehicleId: string;
   pickupBranchId: string;
   returnBranchId: string | null;
-  plannedStartDate: string;   // ISO string (Date.toISOString())
+  plannedStartDate: string;
   plannedEndDate: string;
   notes: string | null;
+  protectionPackageId: string | null;   // ✅ YENİ
   extras: CreateReservationExtra[];
 }

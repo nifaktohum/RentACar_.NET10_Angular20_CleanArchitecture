@@ -1,13 +1,14 @@
 import { Routes } from "@angular/router";
 import { AdminLayoutComponent } from "./layouts/admin-layout/admin-layout.component";
 import { permissionAuthGuard } from "../core/guards/permissionAuthGuard.guard";
+import { adminAuthGuard } from "../core/guards/admin-auth.guard"; // ← Ekle
 
 export const ADMIN_ROUTES: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   {
     path: '',
     component: AdminLayoutComponent,
-    canActivate: [permissionAuthGuard],
+    canActivate: [adminAuthGuard], 
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
 
@@ -15,101 +16,73 @@ export const ADMIN_ROUTES: Routes = [
         path: 'dashboard',
         loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
       },
-      // --- BRANCHES (ŞUBELER) ROTASI ---
       {
         path: 'branches',
         loadChildren: () => import('./features/branches/branches.routes').then(m => m.BRANCH_ROUTES),
-        canActivate: [permissionAuthGuard], // Yetki kontrolü ekledik
-        data: { requiredPermission: 'Branches.Read' } // İzin kodu
+        canActivate: [permissionAuthGuard],
+        data: { requiredPermission: 'Branches.Read' }
       },
-      // --- ROLES (ROLLER) ROTASI ---
       {
         path: 'roles',
         loadChildren: () => import('./features/roles/roles.routes').then(m => m.ROLES_ROUTES),
-        canActivate: [permissionAuthGuard], // Yetki kontrolü ekledik
-        data: { requiredPermission: 'Roles.Read' } // İzin kodu
+        canActivate: [permissionAuthGuard],
+        data: { requiredPermission: 'Roles.Read' }
       },
-      // --- USERS (ROLLER) ROTASI ---
       {
         path: 'users',
         loadChildren: () => import('./features/users/users.routes').then(m => m.USERS_ROUTES),
-        canActivate: [permissionAuthGuard], // Yetki kontrolü ekledik
-        data: { requiredPermission: 'Users.Read' } // İzin kodu
+        canActivate: [permissionAuthGuard],
+        data: { requiredPermission: 'Users.Read' }
       },
-      // --- CATEGORİES (ROLLER) ROTASI ---
       {
         path: 'categories',
         loadChildren: () => import('./features/categories/categories.routes').then(m => m.CATEGORIES_ROUTES),
-        canActivate: [permissionAuthGuard], // Yetki kontrolü ekledik
-        data: { requiredPermission: 'Categories.Read' } // İzin kodu
+        canActivate: [permissionAuthGuard],
+        data: { requiredPermission: 'Categories.Read' }
       },
-      // --- PROTECTİON PACKAGE (KORUMA PAKETLERI) ROTASI ---
       {
         path: 'protection-packages',
         loadChildren: () => import('./features/protection-packages/protection-packages.routes').then(m => m.PROTECTION_PACKAGE_ROUTES),
-        canActivate: [permissionAuthGuard], // Yetki kontrolü ekledik
-        data: { requiredPermission: 'ProtectionPackage.Read' } // İzin kodu
+        canActivate: [permissionAuthGuard],
+        data: { requiredPermission: 'ProtectionPackage.Read' }
       },
-      // --- EXTRA (EKSTRA PAKETLER) ROTASI ---
       {
         path: 'extras',
         loadChildren: () => import('./features/extras/extras.routes').then(m => m.EXTRA_ROUTES),
-        canActivate: [permissionAuthGuard], // Yetki kontrolü ekledik
-        data: { requiredPermission: 'ProtectionPackage.Read' } // İzin kodu
-      },
-      // --- RENTAL --- 
-      {
-        path: 'rental',
-        loadChildren: () => import('./features/rental/rental.routes').then(m => m.RENTAL_ROUTES),
         canActivate: [permissionAuthGuard],
-        data: { requiredPermission: 'Rental.Read' }
+        data: { requiredPermission: 'Extras.Read' }  
       },
-      // --- VEHİCLE --- 
       {
         path: 'vehicles',
         loadChildren: () => import('./features/vehicles/vehicle.routes').then(m => m.VEHICLE_ROUTES),
         canActivate: [permissionAuthGuard],
-        data: { requiredPermission: 'Vehicle.Read' }
+        data: { requiredPermission: 'Vehicles.Read' } 
       },
-      // --- CUSTOMER --- 
       {
         path: 'customers',
         loadChildren: () => import('./features/customers/customers.routes').then(m => m.CUSTOMER_ROUTES),
         canActivate: [permissionAuthGuard],
         data: { requiredPermission: 'Customers.Read' }
       },
-        // --- RESERVATIONS --- 
       {
         path: 'reservations',
         loadChildren: () => import('./features/reservations/reservation.routes').then(m => m.RESERVATION_ROUTES),
         canActivate: [permissionAuthGuard],
         data: { requiredPermission: 'Reservations.Read' }
       },
+      {
+        path: 'rentals',
+        loadChildren: () => import('./features/rentals/rental.routes').then(m => m.RENTAL_ROUTES),
+        canActivate: [permissionAuthGuard],
+        data: { requiredPermission: 'Rentals.Read' }
+      },
+      // ✅ YENİ: Ekspertiz (Teslimat/İade) Sayfası
+      {
+        path: 'inspections/:id/:mode',
+        loadComponent: () => import('./features/inspection-form/inspection-form.component').then(m => m.InspectionFormComponent),
+        canActivate: [permissionAuthGuard],
+        data: { requiredPermission: 'Inspections.Create' } // veya Read/Update
+      },
     ]
   },
 ];
-
-
-/*
-export const routes: Routes = [
-    
-    {path: "admin", component: LayoutComponent, children: [
-                {path:'', redirectTo: 'dasboard', pathMatch: 'full'},
-                {path: 'dasboard', component: DashboardComponent, canActivate: [authGuard] },
-                {path: 'customers', component: CustomerComponent, canActivate: [authGuard] },
-                {path: 'orders', component: OrdersComponent, canActivate: [authGuard] },
-                {path: 'products', component: ProductsComponent, canActivate: [authGuard] },
-            ], canActivate: [authGuard] 
-    },
-    {path: '', component: HomeComponent},
-    {path: '', redirectTo: 'home', pathMatch: 'full'},
-    {path: 'home', component: HomeComponent},
-    {path: 'products-user', component: ProductsUserComponent},
-    {path: 'basket', component: BasketComponent},
-    {path: 'register', component: RegisterComponent},
-    {path: 'login', component: LoginComponent},
-];
-
-
-
-*/

@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.Extras.Dto;
 using Domain.Repositories;
 using Domain.Repositories.Extras;
@@ -7,6 +8,7 @@ using TS.Result;
 
 namespace Application.Features.Extras.Queries;
 
+[Permission("Extras.Read")]
 public sealed record GetAllExtrasQuery : IRequest<Result<List<ExtraSummaryDto>>>;
 
 public sealed class GetAllExtrasQueryHandler(

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, model, OnInit, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, model, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { Category } from '../../core/models/category.model';
@@ -17,8 +17,9 @@ import { CategoryFormDialogComponent } from "./category-form-dialog/category-for
 import { CardModule } from 'primeng/card';
 import { CustomConfirmDialogService } from '../../shared/services/custom-confirm-dialog.service';
 import { TreeTableModule } from 'primeng/treetable';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatBadgeModule } from '@angular/material/badge';
+import { PermissionService } from '../../core/services/permission.service';
 
 @Component({
   selector: 'app-categories',
@@ -44,12 +45,18 @@ import { MatBadgeModule } from '@angular/material/badge';
 export class CategoriesComponent implements OnInit {
   private categoryService = inject(CategoriesService);
   private breadcrumbService = inject(BreadcrumbService);
+  private permissionService = inject(PermissionService);
   private messageServiceToast = inject(MessageService);
   private customConfirmDialogService = inject(CustomConfirmDialogService);
+  private router = inject(Router);
   private route = inject(ActivatedRoute);
   
   readonly isLoading = signal<boolean>(false);
   readonly mode = signal<'dialog' | 'page'>('dialog');
+
+  readonly canCreate = computed(() => this.permissionService.hasPermission('Categories.Create'));
+  readonly canUpdate = computed(() => this.permissionService.hasPermission('Categories.Update'));
+  readonly canDelete = computed(() => this.permissionService.hasPermission('Categories.Delete'));
 
   // Signals
   categories = signal<Category[]>([]);
@@ -84,22 +91,14 @@ export class CategoriesComponent implements OnInit {
     this.mode.set(mode);
 
     this.route.data.subscribe(data => {
-      // Eğer mod 'page' ise hiyerarşik veriyi çek
+      this.isPageMode.set(data['mode'] === 'page');
       if (data['mode'] === 'page') {
         this.categoryService.getHierarchy().subscribe({
-          next: (res) => {
-           
-            // 'res.data' senin parent listeni oluşturacak
-            this.parentCategories.set(res.data ?? []);
-          }
+          next: (res) => this.parentCategories.set(res.data ?? [])
         });
       }
     });
  
-    
-    this.route.data.subscribe(data => {
-      this.isPageMode.set(data['mode'] === 'page');
-    });
     this.breadcrumbService.reset(this.breadcrumbs());
     this.loadCategories();
   }
@@ -179,13 +178,13 @@ export class CategoriesComponent implements OnInit {
               detail: `"${name}" kategorisi başarıyla silindi.`
             });
             this.loadCategories();
-            this.isLoading.set(false)
+            this.isLoading.set(false);
             return;
           }
           this.messageServiceToast.add({
             severity: 'error',
             summary: 'Hata',
-            detail: `${res.errorMessages}` || 'Kategori silinemedi.'
+            detail: res.errorMessages?.[0] || 'Kategori silinemedi.'
           });
           this.isLoading.set(false)
         }, 
@@ -212,6 +211,9 @@ export class CategoriesComponent implements OnInit {
   onSaveSuccess(isSuccess: boolean): void {
     if (isSuccess) {
       this.loadCategories(); 
+      if (this.isPageMode()) {
+        this.router.navigate(['/admin/categories']);  // Ekleme sonrası listeye dön
+      }
     }
   }
 

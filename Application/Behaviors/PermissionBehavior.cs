@@ -121,3 +121,12 @@ public sealed class PermissionAttribute : Attribute
     PermissionName = permissionName;
   }
 }
+
+/*
+    1 - [Permission("Roles.Create")] attribute'u Command/Query sınıflarının (örn. CreateRoleCommand) üzerinde duruyor.
+    2 - MediatR, her isteği Handler'a göndermeden önce PermissionBehavior pipeline'ından geçiriyor.
+    3 - Bu behavior, isteğin üzerindeki PermissionAttribute'u okuyor 
+        ve kullanıcının veritabanındaki izinleriyle karşılaştırıyor.
+    4 - Eğer izin yoksa 403 Forbidden dönüyor.
+
+*/

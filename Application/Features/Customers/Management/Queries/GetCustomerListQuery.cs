@@ -5,7 +5,6 @@ using Application.Features.Customers.Specifications;
 using Application.Specifications;
 using Domain.Repositories;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using TS.Result;
 
 namespace Application.Features.Customers.Management.Queries;

@@ -1,4 +1,4 @@
-export interface CreateRentalExtraRequest {
-  extraId: string;
+export interface CreateRentalExtra {
+  extraProductId: string;
   quantity: number;
 }

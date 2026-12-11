@@ -1,41 +1,46 @@
-import { inject } from '@angular/core'
-import { CanActivateFn, Router } from '@angular/router'
-import { AuthService } from '../services/auth.service' // // Servisinin gerçek yoluna göre burayı ayarlarsın
-import { SnackbarService } from '../services/snackbar.service'
-import { PermissionService } from '../../admin/core/services/permission.service'
+import { inject } from '@angular/core';
+import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
+import { SnackbarService } from '../services/snackbar.service';
+import { PermissionService } from '../../admin/core/services/permission.service';
+
+/** Route ağacında en yakın tanımlı requiredPermission'ı bulur (child → parent). */
+function findRequiredPermission(route: ActivatedRouteSnapshot): string | undefined {
+  for (let r: ActivatedRouteSnapshot | null = route; r; r = r.parent) {
+    const perm = r.data['requiredPermission'] as string | undefined;
+    if (perm) return perm;
+  }
+  return undefined;
+}
 
 export const permissionAuthGuard: CanActivateFn = (route, state) => {
-  const authService = inject(AuthService)
-  const permissionService = inject(PermissionService)
-  const snackbarService = inject(SnackbarService)
-  const router = inject(Router)
+  const authService = inject(AuthService);
+  const permissionService = inject(PermissionService);
+  const snackbarService = inject(SnackbarService);
+  const router = inject(Router);
 
-  // // 1. KONTROL: Kullanıcı giriş yapmış mı VE token süresi hala geçerli mi?
-  // // Eğer kullanıcı hiç giriş yapmadıysa VEYA token süresi dolduysa içeri almıyoruz!
-  if (!authService.isAuthenticated()) {
-    // Sadece token varsa ve süresi dolduysa logout yap
+  // 1. Auth + token geçerliliği
+  if (!authService.isAuthenticated() || authService.isTokenExpired()) {
     if (authService.getToken()) {
       authService.logout();
     }
-    router.navigate(['/auth/login'], { queryParams: { returnUrl: state.url } });
-    return false;
+    return router.createUrlTree(['/auth/login'], {
+      queryParams: { returnUrl: state.url },
+    });
   }
 
-  // // 2. ADIM: Gidilmek istenen sayfanın (rotanın) tanımındaki gerekli izin kodunu okuyoruz
-  const requiredPermission = route.data['requiredPermission'] as string
+  // 2. Gerekli izin (kendi route'undan veya atalarından)
+  const requiredPermission = findRequiredPermission(route);
+  if (!requiredPermission) return true;
 
-  // // Eğer sayfaya özel bir izin kısıtı koymadıysak (boşsa), sadece login ve süre kontrolü yetti; geçiş serbest
-  if (!requiredPermission) {
-    return true
+  // 3. Yetki kontrolü
+  if (permissionService.hasPermission(requiredPermission)) return true;
+
+  // 4. Yetkisiz → dashboard'a yönlendir (zaten oradaysa döngü yapma)
+  if (state.url !== '/admin/dashboard') {
+    snackbarService.info('Bu alana erişim yetkiniz bulunmamaktadır!');
+    return router.createUrlTree(['/admin/dashboard']);
   }
 
-  // Signal tabanlı kontrol:
-  if (permissionService.hasPermission(requiredPermission)) {
-    return true;
-  }
-
-  // // ❌ Kullanıcı sisteme girmiş ve tokenı sağlam ama o sayfayı görmeye (Örn: Silme/Düzenleme) izni yok!
-  snackbarService.info('Bu alana erişim yetkiniz bulunmamaktadır!')
-  router.navigate(['/admin/dashboard']);
   return false;
-}
+};

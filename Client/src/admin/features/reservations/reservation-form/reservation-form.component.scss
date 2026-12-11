@@ -21,7 +21,6 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    margin-bottom: 1.5rem;
     flex-wrap: wrap;
     gap: 1rem;
 
@@ -45,7 +44,7 @@
   // ==================== STEPPER ====================
   .p-stepper {
     .p-steplist {
-      margin-bottom: 1.5rem;
+      margin-bottom: .5rem;
     }
 
     .p-step {
@@ -380,6 +379,234 @@
         font-size: 0.9rem;
         min-width: 80px;
         text-align: right;
+      }
+    }
+  }
+
+  // ==================== KORUMA PAKETİ (YENİ TASARIM) ====================
+  .protection-step {
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: .5rem;
+      border-bottom: 1px solid var(--admin-border);
+      margin-bottom: 2rem;
+
+
+      .total-price-header {
+        font-size: 0.95rem;
+        margin-left: auto;
+        color: var(--admin-text-muted);
+        strong { color: var(--admin-text); font-size: 1.1rem; }
+      }
+    }
+
+    .protection-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .protection-card {
+      position: relative;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 2rem 1.25rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+
+      &:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      }
+
+      &.selected {
+        border: 2px solid #f97316; /* Turuncu çerçeve */
+        box-shadow: 0 4px 16px rgba(249, 115, 22, 0.15);
+      }
+
+      .recommended-badge {
+        position: absolute;
+        top: -1px;
+        right: 1.5rem;
+        background: #f97316;
+        color: white;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 0.3rem 0.8rem;
+        border-radius: 0 0 6px 6px;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+
+        .radio-circle {
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          border: 2px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: white;
+
+          &.checked {
+            border-color: #f97316;
+            .inner-dot {
+              width: 10px;
+              height: 10px;
+              background: #f97316;
+              border-radius: 50%;
+            }
+          }
+        }
+
+        .package-name {
+          margin: 0;
+          font-size: 1.1rem;
+          font-weight: 600;
+          color: var(--admin-text);
+        }
+      }
+
+      .stars {
+        display: flex;
+        gap: 2px;
+        margin-bottom: 1rem;
+
+        i {
+          font-size: 1.1rem;
+          color: #e2e8f0;
+          &.filled { color: #fbbf24; } // Yıldız sarısı
+        }
+      }
+
+      .price-section {
+        text-align: center;
+        margin-bottom: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+
+        .deductible-amount {
+          font-size: 1.3rem;
+          font-weight: 700;
+          color: #1e293b;
+        }
+
+        .price-label {
+          font-size: 0.75rem;
+          color: var(--admin-text-muted);
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+      }
+
+      .benefits-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        flex: 1;
+        margin-bottom: 1.5rem;
+
+        .benefit-item {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          font-size: 0.85rem;
+          padding: 0.4rem 0.5rem;
+          border-radius: 6px;
+          background: #f8fafc;
+          
+          &.included {
+            background: #dcfce7; // Yeşil arka plan
+            color: #166534;
+            font-weight: 500;
+          }
+
+          .text-success { color: #16a34a; font-size: 1rem; }
+          .text-muted { color: #94a3b8; font-size: 1rem; }
+          
+          .benefit-text {
+            flex: 1;
+            line-height: 1.2;
+          }
+
+          .info-icon {
+            color: #94a3b8;
+            font-size: 1rem;
+            cursor: pointer;
+            &:hover { color: #475569; }
+          }
+        }
+      }
+
+      .card-footer {
+        margin-top: auto;
+        padding-top: 1rem;
+        border-top: 1px solid #e2e8f0;
+        text-align: center;
+
+        .price-daily {
+          font-size: 1.2rem;
+          font-weight: 700;
+          color: #1e293b;
+
+          .per-day {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: #64748b;
+          }
+
+          &.included {
+            color: #1e293b;
+            font-size: 1.1rem;
+          }
+        }
+      }
+    }
+
+    .selection-summary {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-top: 1rem;
+
+      h4 {
+        margin: 0 0 1rem 0;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--admin-text);
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: inline-block;
+      }
+
+      .summary-list {
+        display: flex;
+        gap: 2rem;
+        flex-wrap: wrap;
+
+        .summary-item {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          font-size: 0.9rem;
+          color: #1e293b;
+          font-weight: 500;
+
+          i { color: #16a34a; font-size: 1.2rem; }
+        }
       }
     }
   }

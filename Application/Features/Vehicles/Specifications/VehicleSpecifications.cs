@@ -6,7 +6,7 @@ using Application.Specifications;
 using Domain.Specifications;
 using Application.Common.Extensions;
 using LinqKit;
-using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Enum;
 
 namespace Application.Features.Vehicles.Specifications;
 

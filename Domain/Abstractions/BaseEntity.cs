@@ -35,7 +35,7 @@ public abstract class BaseEntity
   public void Activate() => IsActive = true;
   // KONTROL-METODU: Nesneyi tekrar kullanıma açar (Örn: Bakımdan çıkan araç tekrar kiralanabilir duruma gelir).
 
-  // BaseEntity.cs içine ekle
+  public void SetId(Guid id) => Id = id;
   public virtual void SetActiveStatus(bool isActive) => IsActive = isActive;
   
   public void SetCreateMetadata(Guid userId)

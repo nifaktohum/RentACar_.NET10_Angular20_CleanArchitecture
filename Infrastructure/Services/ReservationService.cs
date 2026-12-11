@@ -6,6 +6,7 @@ using Application.Specifications;
 using Domain.Entities.Customers;
 using Domain.Entities.Extras;
 using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Enum;
 using Domain.Entities.Vehicles;
 using Domain.Exceptions;
 using Domain.Repositories;
@@ -123,7 +124,7 @@ public sealed class ReservationService(
     if (conflicts.Any()) throw new DomainValidationException("Araç bu tarih aralığında müsait değil!");
 
     // 4. Extraları kontrol et
-    var extraIds = dto.Extras.Select(e => e.ExtraId).ToList();
+    var extraIds = dto.Extras.Select(e => e.ExtraProductId).ToList();
     var extras = await _extraRepo.GetByIdsAsync(extraIds, cancellationToken);
 
     // 5. Numara üret
@@ -149,15 +150,15 @@ public sealed class ReservationService(
     // 7. Extraları ekle ve stok düş
     foreach (var item in dto.Extras)
     {
-      var extra = extras.FirstOrDefault(e => e.Id == item.ExtraId);
+      var extra = extras.FirstOrDefault(e => e.Id == item.ExtraProductId);
       if (extra == null)
-        throw new DomainValidationException($"Ekstra ürün bulunamadı! (ID: {item.ExtraId})");
+        throw new DomainValidationException($"Ekstra ürün bulunamadı! (ID: {item.ExtraProductId})");
 
       if (!extra.IsInStock())
         throw new DomainValidationException($"{extra.Name} stokta yok!");
 
-      var rentalExtra = new RentalExtra(
-          rentalId: reservation.Id,
+      var reservationExtra = new ReservationExtra(
+          reservationId: reservation.Id,
           extraId: extra.Id,
           unitPrice: extra.Price,
           quantity: item.Quantity,
@@ -166,7 +167,7 @@ public sealed class ReservationService(
           createdBy: userId
       );
 
-      reservation.AddExtra(rentalExtra);
+      reservation.AddExtra(reservationExtra);
       extra.DecreaseStock(item.Quantity);
     }
 
@@ -229,7 +230,14 @@ public sealed class ReservationService(
         CancelledAt: reservation.CancelledAt,
         CancellationReason: reservation.CancellationReason,
 
-        Extras: reservation.Extras.Select(e => new RentalExtraDto(
+        // ---------- Koruma Paketi ----------
+        ProtectionPackageId: reservation.ProtectionPackageId,
+        ProtectionPackageName: reservation.ProtectionPackage?.Name,
+        ProtectionDailyPrice: reservation.ProtectionDailyPrice,
+        ProtectionDeductibleAmount: reservation.ProtectionDeductibleAmount,
+        ProtectionTotalPrice: reservation.ProtectionTotalPrice,
+
+        Extras: reservation.Extras.Select(e => new ReservationExtraDto(
             ExtraId: e.ExtraId,
             Name: e.Extra?.Name ?? string.Empty,
             UnitPrice: e.UnitPrice,
@@ -267,6 +275,10 @@ public sealed class ReservationService(
         DepositAmount: r.DepositAmount,
         DepositPaid: r.DepositPaid,
         FullPaymentPaid: r.FullPaymentPaid,
+        // ---------- Koruma Paketi ----------
+        ProtectionPackageId: r.ProtectionPackageId,
+        ProtectionPackageName: r.ProtectionPackage?.Name,
+        ProtectionTotalPrice: r.ProtectionTotalPrice,
         CreatedAt: r.CreatedAt
     )).ToList();
   }

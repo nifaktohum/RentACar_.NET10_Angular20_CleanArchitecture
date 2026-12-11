@@ -109,6 +109,15 @@ export class CustomerAuthService {
     );
   }
 
+  isTokenExpired(): boolean {
+    const token = this.getToken();
+    return !token || this.tokenService.isTokenExpired(token);
+  }
+
+  getToken(): string | null {
+    return this.tokenService.getCustomerToken();  // müşteri token'ı hangi metodla alınıyorsa
+  }
+
   // ==================== LOGOUT ====================
   logout() {
     return this.http.post<Result<string>>(this.apiUrl + '/customer-logout',

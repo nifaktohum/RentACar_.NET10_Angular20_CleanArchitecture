@@ -43,6 +43,43 @@
         }
       </p-card>
 
+      <!-- 🚨 YENİ: KORUMA PAKETİ KARTI -->
+      @if (_res.protectionPackageId) {
+      <p-card header="Koruma Paketi">
+        <div class="protection-detail">
+          <div class="protection-header">
+            <i class="ri-shield-check-line"></i>
+            <strong>{{ _res.protectionPackageName }}</strong>
+          </div>
+
+          <div class="info-row">
+            <span class="label">Günlük Fiyat:</span>
+            <span>
+              @if (_res.protectionDailyPrice) {
+              {{ _res.protectionDailyPrice | currency:'TRY':'₺' }}
+              } @else {
+              Ücretsiz
+              }
+            </span>
+          </div>
+
+          @if (_res.protectionDeductibleAmount) {
+          <div class="info-row">
+            <span class="label">Muafiyet:</span>
+            <span class="text-warn">{{ _res.protectionDeductibleAmount | currency:'TRY':'₺' }}</span>
+          </div>
+          }
+
+          <p-divider></p-divider>
+
+          <div class="info-row">
+            <span class="label">Toplam Tutar:</span>
+            <span class="text-bold">{{ _res.protectionTotalPrice | currency:'TRY':'₺' }}</span>
+          </div>
+        </div>
+      </p-card>
+      }
+
       <!-- 🚨 YENİ: EXTRALAR KARTI -->
       <p-card header="Ekstralar">
         @if (_res.extras && _res.extras.length > 0) {
@@ -113,6 +150,13 @@
         </div>
         <p-divider></p-divider>
 
+        @if (_res.protectionPackageId) {
+        <div class="price-row">
+          <span class="label">Koruma Paketi:</span>
+          <span>{{ _res.protectionTotalPrice | currency:'TRY':'₺' }}</span>
+        </div>
+        }
+
         @if (_res.billablePrice) {
         <div class="price-row highlight">
           <span class="label">Faturalandırılan:</span>
@@ -135,92 +179,96 @@
         }
       </p-card>
 
-<p-card header="İşlemler" styleClass="action-card">
-  <div class="action-buttons">
+      <p-card header="İşlemler" styleClass="action-card">
+        <div class="action-buttons">
 
-    <!-- 1. DURUM: Ödeme Bekliyor (PendingPayment) -->
-    @if (reservation()?.status === 'PendingPayment') {
-    <p-button label="Sadece Depozito Al" icon="ri-secure-payment-line" severity="info" styleClass="w-full mb-2"
-      (onClick)="openActionDialog('deposit')">
-    </p-button>
+          <!-- 1. DURUM: Ödeme Bekliyor (PendingPayment) -->
+          @if (reservation()?.status === 'PendingPayment') {
+          <p-button label="Sadece Depozito Al" icon="ri-secure-payment-line" severity="info" styleClass="w-full mb-2"
+            (onClick)="openActionDialog('deposit')">
+          </p-button>
 
-    <p-button label="Tam Ödeme Al" icon="ri-money-dollar-circle-line" severity="success" styleClass="w-full"
-      (onClick)="openActionDialog('fullPayment')">
-    </p-button>
-    }
+          <p-button label="Tam Ödeme Al" icon="ri-money-dollar-circle-line" severity="success" styleClass="w-full"
+            (onClick)="openActionDialog('fullPayment')">
+          </p-button>
+          }
 
-    <!-- 2. DURUM: Kapora Alındı, Tam Ödeme Bekliyor -->
-    @if (reservation()?.status === 'Confirmed' && !reservation()?.fullPaymentPaid) {
-    <p-button label="Tam Ödeme Al" icon="ri-money-dollar-circle-line" severity="success" styleClass="w-full"
-      (onClick)="openActionDialog('fullPayment')">
-    </p-button>
-    }
+          <!-- 2. DURUM: Kapora Alındı, Tam Ödeme Bekliyor -->
+          @if (reservation()?.status === 'Confirmed' && !reservation()?.fullPaymentPaid) {
+          <p-button label="Tam Ödeme Al" icon="ri-money-dollar-circle-line" severity="success" styleClass="w-full"
+            (onClick)="openActionDialog('fullPayment')">
+          </p-button>
+          }
 
-    <!-- 3. DURUM: Tam Ödeme Alındı, Teslimat Bekliyor -->
-    @if (reservation()?.status === 'Confirmed' && reservation()?.fullPaymentPaid) {
-    <p-button label="Aracı Teslim Et" icon="ri-car-line" severity="primary" styleClass="w-full"
-      (onClick)="openActionDialog('activate')">
-    </p-button>
-    }
+          <!-- 3. DURUM: Tam Ödeme Alındı, Teslimat Bekliyor -->
+          @if (reservation()?.status === 'Confirmed' && reservation()?.fullPaymentPaid) {
+          <p-button label="Aracı Teslim Et" icon="ri-car-line" severity="primary" styleClass="w-full"
+            (onClick)="openActionDialog('activate')">
+          </p-button>
+          }
 
-    <!-- 4. DURUM: Kirada (Active) -->
-    @if (reservation()?.status === 'Active') {
-    <p-button label="Aracı İade Al" icon="ri-key-2-line" severity="warn" styleClass="w-full"
-      (onClick)="openActionDialog('complete')">
-    </p-button>
-    }
+          <!-- 4. DURUM: Kirada (Active) -->
+          @if (reservation()?.status === 'Active') {
+          <p-button label="Aracı İade Al" icon="ri-key-2-line" severity="warn" styleClass="w-full"
+            (onClick)="openActionDialog('complete')">
+          </p-button>
+          }
 
-    <!-- İPTAL BUTONU -->
-    @if (reservation()?.status !== 'Completed' && reservation()?.status !== 'Cancelled' && reservation()?.status !==
-    'Active') {
-    <p-button label="İptal Et" icon="ri-close-line" severity="danger" [outlined]="true" styleClass="w-full mt-2"
-      (onClick)="cancelReservation()">
-    </p-button>
-    }
+          <!-- İPTAL BUTONU -->
+          @if (reservation()?.status !== 'Completed' && reservation()?.status !== 'Cancelled' && reservation()?.status
+          !==
+          'Active') {
+          <p-button label="İptal Et" icon="ri-close-line" severity="danger" [outlined]="true" styleClass="w-full mt-2"
+            (onClick)="cancelReservation()">
+          </p-button>
+          }
 
-    <!-- KAPATILMIŞ İSE MESAJ -->
-    @if (reservation()?.status === 'Completed' || reservation()?.status === 'Cancelled') {
-    <div class="status-message mt-2">
-      <i class="ri-information-line"></i> Bu rezervasyon kapatılmıştır, işlem yapılamaz.
-    </div>
-    }
+          <!-- KAPATILMIŞ İSE MESAJ -->
+          @if (reservation()?.status === 'Completed' || reservation()?.status === 'Cancelled') {
+          <div class="status-message mt-2">
+            <i class="ri-information-line"></i> Bu rezervasyon kapatılmıştır, işlem yapılamaz.
+          </div>
+          }
 
-  </div>
-</p-card>
+        </div>
+      </p-card>
 
 
     </div>
   </div>
 </div>
+
+
+
 }
 
-<!-- AKSiYON DIALOG -->
+<!-- AKSİYON DIALOG -->
 <p-dialog [header]="getActionLabel(pendingAction())" [(visible)]="displayActionDialog" [modal]="true"
   [style]="{ width: '450px' }">
 
-  <div class="flex flex-column gap-3 pt-3">
+  <div class="dialog-content">
 
     <!-- Depozito veya Tam Ödeme ise PaymentId göster -->
     @if (pendingAction() === 'deposit' || pendingAction() === 'fullPayment') {
-    <div class="field">
-      <label class="block font-bold mb-2">İşlem / Ödeme Referans No</label>
+    <div class="dialog-field">
+      <label>İşlem / Ödeme Referans No</label>
       <input pInputText [(ngModel)]="paymentIdInput" class="w-full" readonly />
-      <small class="text-gray-500">Sanal POS entegrasyonu simülasyonu.</small>
+      <small class="dialog-hint">Sanal POS entegrasyonu simülasyonu.</small>
     </div>
     }
 
     <!-- Activate veya Complete ise Tarih/Saat göster -->
     @if (pendingAction() === 'activate' || pendingAction() === 'complete') {
-    <div class="field">
-      <label class="block font-bold mb-2">Fiili İşlem Zamanı</label>
+    <div class="dialog-field">
+      <label>Fiili İşlem Zamanı</label>
       <input pInputText type="datetime-local" [(ngModel)]="actualDateInput" class="w-full" />
     </div>
     }
 
     <!-- Complete ise Kilometre göster -->
     @if (pendingAction() === 'complete') {
-    <div class="field">
-      <label class="block font-bold mb-2">Dönüş Kilometresi</label>
+    <div class="dialog-field">
+      <label>Dönüş Kilometresi</label>
       <p-inputNumber [(ngModel)]="returnKilometerInput" [showButtons]="true" class="w-full">
       </p-inputNumber>
     </div>
@@ -229,8 +277,9 @@
   </div>
 
   <ng-template pTemplate="footer">
-    <p-button label="Vazgeç" severity="secondary" (onClick)="displayActionDialog.set(false)"></p-button>
-    <p-button label="Onayla" severity="primary" [loading]="isSubmitting()" (onClick)="confirmAction()">
-    </p-button>
+    <div class="dialog-footer">
+      <p-button label="Vazgeç" severity="secondary" (onClick)="displayActionDialog.set(false)"></p-button>
+      <p-button label="Onayla" severity="primary" [loading]="isSubmitting()" (onClick)="confirmAction()"></p-button>
+    </div>
   </ng-template>
 </p-dialog>

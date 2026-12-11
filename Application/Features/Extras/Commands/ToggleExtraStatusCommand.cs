@@ -1,4 +1,4 @@
-using Domain.Entities.Users;
+using Application.Behaviors;
 using Domain.Repositories;
 using Domain.Repositories.Extras;
 using FluentValidation;
@@ -9,6 +9,7 @@ using TS.Result;
 
 namespace Application.Features.Extras.Commands;
 
+[Permission("Extras.Update")]
 public sealed record ToggleExtraStatusCommand(Guid Id) : IRequest<Result<bool>>;
 
 public sealed class ToggleExtraStatusCommandValidator : AbstractValidator<ToggleExtraStatusCommand>

@@ -25,14 +25,20 @@ public sealed class RentalExtra : BaseEntity
       Guid createdBy
   ) : base(createdBy)
   {
+    if (rentalId == Guid.Empty)
+      throw new DomainValidationException("Kiralama ID boş olamaz!");
+
+    if (extraId == Guid.Empty)
+      throw new DomainValidationException("Ekstra ID boş olamaz!");
+
     if (unitPrice < 0)
-      throw new DomainValidationException("Birim fiyat 0'dan küçük olamaz!", nameof(unitPrice));
+      throw new DomainValidationException("Birim fiyat 0'dan küçük olamaz!");
 
     if (quantity <= 0)
-      throw new DomainValidationException("Miktar 0 veya negatif olamaz!", nameof(quantity));
+      throw new DomainValidationException("Miktar 0 veya negatif olamaz!");
 
     if (rentalDayCount <= 0)
-      throw new DomainValidationException("Kiralama gün sayısı 0 veya negatif olamaz!", nameof(rentalDayCount));
+      throw new DomainValidationException("Kiralama gün sayısı 0 veya negatif olamaz!");
 
     RentalId = rentalId;
     ExtraId = extraId;

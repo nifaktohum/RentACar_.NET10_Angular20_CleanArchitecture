@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.Vehicles.Dto;
 using Application.Features.Vehicles.Specifications;
 using Domain.Entities.Vehicles; 
@@ -9,6 +10,7 @@ using TS.Result;
 
 namespace Application.Features.Vehicles.Queries;
 
+[Permission("Vehicles.Read")]
 public sealed record GetVehicleStatisticsQuery : IRequest<Result<VehicleStatisticsDto>>;
 
 public sealed class GetVehicleStatisticsQueryHandler(

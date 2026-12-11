@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.ProtectionPackages._BenefitCategories.Dto;
 using Domain.Repositories;
 using Domain.Repositories.Protection;
@@ -7,6 +8,7 @@ using TS.Result;
 
 namespace Application.Features.ProtectionPackages._BenefitCategories.Queries;
 
+[Permission("BenefitCategories.Read")]
 public sealed record GetAllBenefitCategoriesQuery : IRequest<Result<List<BenefitCategoryResponseDto>>>;
 
 public sealed class GetAllBenefitCategoriesQueryHandler(

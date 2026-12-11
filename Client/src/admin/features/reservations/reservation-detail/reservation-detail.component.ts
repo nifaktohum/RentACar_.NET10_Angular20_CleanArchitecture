@@ -18,15 +18,26 @@ import { ReservationDetail } from '../../../core/models/reservations/reservation
 import { ReservationService } from '../../../core/services/reservation.service';
 import { VehicleImageService } from '../../../core/services/vehicle-image.service';
 import { CustomConfirmDialogService } from '../../../shared/services/custom-confirm-dialog.service';
+import { TextareaModule } from 'primeng/textarea';
 
 @Component({
   selector: 'app-reservation-detail',
   standalone: true,
   imports: [
-    CommonModule, DatePipe, CurrencyPipe, FormsModule,
-    CardModule, ButtonModule, TagModule, DividerModule,
-    DialogModule, InputTextModule, InputNumberModule, TooltipModule
-  ],
+    CommonModule,
+    DatePipe,
+    CurrencyPipe,
+    FormsModule,
+    CardModule,
+    ButtonModule,
+    TagModule,
+    DividerModule,
+    DialogModule,
+    InputTextModule,
+    InputNumberModule,
+    TooltipModule,
+    TextareaModule
+],
   templateUrl: './reservation-detail.component.html',
   styleUrl: './reservation-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -48,6 +59,10 @@ export class ReservationDetailComponent implements OnInit {
   readonly displayActionDialog = signal<boolean>(false);
   readonly pendingAction = signal<'deposit' | 'fullPayment' | 'activate' | 'complete' | null>(null);
   readonly isSubmitting = signal<boolean>(false);
+
+  // Inspection Form State
+  readonly displayInspectionForm = signal<boolean>(false);
+  readonly inspectionMode = signal<'pickup' | 'return'>('pickup');
 
   // Form Inputs
   paymentIdInput = '';
@@ -100,15 +115,30 @@ export class ReservationDetailComponent implements OnInit {
   }
 
   openActionDialog(action: 'deposit' | 'fullPayment' | 'activate' | 'complete'): void {
+    // Teslimat veya İade -> Yeni sayfaya yönlendir
+    if (action === 'activate' || action === 'complete') {
+      const mode = action === 'activate' ? 'pickup' : 'return';
+      this.router.navigate(['/admin/inspections', this.reservation()!.id, mode], {
+        queryParams: { type: 'reservation' } // Rezervasyon olduğunu belirt
+      });
+      return;
+    }
+
+    // Depozito veya Tam Ödeme -> Mevcut dialog'u aç
     this.pendingAction.set(action);
-
-    // Form değişkenlerini sıfırla
     this.paymentIdInput = 'MOCK-PAYMENT-' + Math.floor(Math.random() * 10000);
-    this.returnKilometerInput = null;
-    this.actualDateInput = new Date(); // Şu anki zamanı default yap
-
     this.displayActionDialog.set(true);
   }
+
+  // ✅ Inspection formu başarıyla gönderildiğinde çağrılır
+  onInspectionSubmitted(result: any): void {
+    this.displayInspectionForm.set(false);
+    const res = this.reservation();
+    if (res) {
+      this.loadReservation(res.id); // Sayfayı yenile
+    }
+  }
+
 
   confirmAction(): void {
     const res = this.reservation();

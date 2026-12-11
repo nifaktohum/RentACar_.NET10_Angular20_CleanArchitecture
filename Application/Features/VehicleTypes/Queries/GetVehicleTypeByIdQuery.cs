@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.VehicleTypes.Dto;
 using Domain.Repositories;
 using Domain.Repositories.Vehicles;
@@ -8,8 +9,8 @@ using TS.Result;
 
 namespace Application.Features.VehicleTypes.Queries;
 
+[Permission("VehicleTypes.Read")]
 public sealed record GetVehicleTypeByIdQuery(Guid Id) : IRequest<Result<VehicleTypeDetailDto>>;
-
 
 public sealed class GetVehicleTypeByIdQueryHandler(
                         IVehicleTypeRepository _vehicleTypeRepo,

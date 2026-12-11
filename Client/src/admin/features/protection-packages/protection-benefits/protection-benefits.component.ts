@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { ProtectionBenefitService } from '../../../core/services/protection-packages/protection-benefit.service';
 import { CustomConfirmDialogService } from '../../../shared/services/custom-confirm-dialog.service';
@@ -13,6 +13,7 @@ import { CardModule } from 'primeng/card';
 import { BenefitDialogComponent } from './benefit-dialog/benefit-dialog.component';
 import { BenefitCategoryService } from '../../../core/services/protection-packages/benefit.category.service';
 import { BenefitCategory } from '../../../core/models/protection-package/benefit-category/benefit-category.model';
+import { PermissionService } from '../../../core/services/permission.service';
 
 @Component({
   selector: 'app-protection-benefits',
@@ -35,6 +36,7 @@ export class ProtectionBenefitsComponent implements OnInit {
   private benefitCategoryService = inject(BenefitCategoryService);
   private customConfirmDialogService = inject(CustomConfirmDialogService);
   private messageServiceToast = inject(MessageService);
+  private permissionService = inject(PermissionService);
 
   // Signals
   readonly benefits = signal<ProtectionBenefit[]>([]);
@@ -46,6 +48,11 @@ export class ProtectionBenefitsComponent implements OnInit {
   readonly dialogVisible = signal<boolean>(false);
   readonly dialogMode = signal<'create' | 'edit'>('create');
   readonly selectedBenefit = signal<ProtectionBenefit | null>(null);
+
+  // İzinler
+  readonly canCreate = computed(() => this.permissionService.hasPermission('ProtectionBenefit.Create'));
+  readonly canUpdate = computed(() => this.permissionService.hasPermission('ProtectionBenefit.Update'));
+  readonly canDelete = computed(() => this.permissionService.hasPermission('ProtectionBenefit.Delete'));
 
   // Breadcrumb
   breadcrumbs = signal<BreadCrumbModel[]>([

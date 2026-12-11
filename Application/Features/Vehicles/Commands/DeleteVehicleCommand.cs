@@ -1,5 +1,5 @@
 using Application.Behaviors;
-using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Enum;
 using Domain.Repositories;
 using Domain.Repositories.Vehicles;
 using FluentValidation;

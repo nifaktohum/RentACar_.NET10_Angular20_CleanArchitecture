@@ -8,8 +8,10 @@
         <p>Araçları listeleyebilir, ekleyebilir, düzenleyebilir ve yönetebilirsin.</p>
       </div>
       <div class="header-right">
+        @if (canCreate()) {
         <p-button label="Yeni Araç Ekle" icon="ri-add-line" [raised]="true" (onClick)="navigateToAdd()">
         </p-button>
+        }
         <p-button severity="contrast" icon="ri-reset-left-fill" pTooltip="Yenile" tooltipPosition="top"
           (onClick)="refreshData()" [loading]="isLoading()">
         </p-button>
@@ -142,10 +144,16 @@
             </td>
             <!-- Aktif -->
             <td class="col-status">
-              <span class="status-badge" [class.status-active]="vehicle.isActive"
-                [class.status-inactive]="!vehicle.isActive" (click)="toggleStatus(vehicle)">
+              @if (canToggleStatus()) {
+              <span class="status-badge" [class.status-active]="vehicle.isActive" [class.status-inactive]="!vehicle.isActive"
+                (click)="toggleStatus(vehicle)">
                 {{ getStatusLabel(vehicle.isActive) }}
               </span>
+              } @else {
+              <span class="status-badge" [class.status-active]="vehicle.isActive" [class.status-inactive]="!vehicle.isActive">
+                {{ getStatusLabel(vehicle.isActive) }}
+              </span>
+              }
             </td>
             <!-- İşlemler -->
             <td class="col-actions">
@@ -153,12 +161,16 @@
                 <button pButton type="button" class="p-button-text p-button-info p-button-rounded btn-detail"
                   icon="ri-eye-line" pTooltip="Detay" [disabled]="!vehicle.isActive" tooltipPosition="top" (click)="navigateToDetail(vehicle)">
                 </button>
+                @if (canUpdate()) {
                 <button pButton type="button" class="p-button-text p-button-primary p-button-rounded btn-edit"
                   icon="ri-edit-line" pTooltip="Düzenle" [disabled]="!vehicle.isActive" tooltipPosition="top" (click)="navigateToEdit(vehicle)">
                 </button>
+                }
+                @if (canDelete()) {
                 <button pButton type="button" class="p-button-text p-button-danger p-button-rounded btn-delete"
                   icon="ri-delete-bin-line" pTooltip="Sil" tooltipPosition="top" (click)="deleteVehicle(vehicle)">
                 </button>
+                }
               </div>
             </td>
           </tr>

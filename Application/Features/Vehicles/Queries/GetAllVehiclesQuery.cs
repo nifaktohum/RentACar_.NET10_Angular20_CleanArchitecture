@@ -7,9 +7,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using TS.Result;
 using Application.Common.Models;
+using Application.Behaviors;
 
 namespace Application.Features.Vehicles.Queries;
 
+[Permission("Vehicles.Read")]
 public sealed record GetAllVehiclesQuery : VehicleSpecParams, IRequest<Result<PagedResponse<VehicleListDto>>>;
 
 public sealed class GetAllVehiclesQueryHandler(

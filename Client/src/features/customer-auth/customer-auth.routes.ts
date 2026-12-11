@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { customerGuestGuard } from '../../core/guards/customer-guest.guard';
+import { guestGuard } from '../../core/guards/guest.guard';
 
 export const CUSTOMER_AUTH_ROUTES: Routes = [
   {
@@ -10,14 +10,14 @@ export const CUSTOMER_AUTH_ROUTES: Routes = [
   {
     path: 'customer-login',
     title: 'Müşteri Girişi',
-    canActivate: [customerGuestGuard],
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./login/login.component').then(m => m.LoginComponent),
   },
   {
     path: 'register-individual',
     title: 'Bireysel Kayıt',
-    canActivate: [customerGuestGuard],
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./register-individual/register-individual.component').then(
         m => m.RegisterIndividualComponent
@@ -26,7 +26,7 @@ export const CUSTOMER_AUTH_ROUTES: Routes = [
   {
     path: 'register-corporate',
     title: 'Kurumsal Kayıt',
-    canActivate: [customerGuestGuard],
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./register-corporate/register-corporate.component').then(
         m => m.RegisterCorporateComponent
@@ -35,7 +35,7 @@ export const CUSTOMER_AUTH_ROUTES: Routes = [
   {
     path: 'forgot-password',
     title: 'Şifremi Unuttum',
-    canActivate: [customerGuestGuard],
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./forgot-password/forgot-password.component').then(
         m => m.ForgotPasswordComponent

@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.Extras.Dto;
 using Domain.Entities.Extras.Enum;
 using Domain.Repositories;
@@ -10,6 +11,7 @@ using TS.Result;
 
 namespace Application.Features.Extras.Commands;
 
+[Permission("Extras.Update")]
 public sealed record UpdateExtraCommand(
     Guid Id,
     string Name,

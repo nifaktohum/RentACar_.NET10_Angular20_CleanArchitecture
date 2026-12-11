@@ -140,6 +140,38 @@
         border-bottom: 1px solid var(--admin-border);
         vertical-align: middle;
       }
+
+      // ============================================
+      // DURUM (STATUS) İKONLARI - TAG
+      // ============================================
+      td.tag {
+        position: relative;
+        white-space: nowrap;
+        text-align: start;
+        font-size: 20px; // İkon boyutunu büyütmek için
+
+        i {
+          position: absolute;
+          align-items: center;
+          left: 50%;
+          transform: translate(-50%, -50%); // Tam ortalama
+        }
+
+        // Aktif Durum (Yeşil)
+        .checkbox-active {
+          color: #22c55e; // Tailwind Green-500
+        }
+
+        // Pasif Durum (Kırmızı)
+        .checkbox-pasif {
+          color: #ef4444; // Tailwind Red-500
+
+          &:hover {
+            color: #dc2626; // Hover olunca biraz koyulaşsın
+            transform: translate(-50%, -50%) scale(1.1);
+          }
+        }
+      }
     }
   }
 

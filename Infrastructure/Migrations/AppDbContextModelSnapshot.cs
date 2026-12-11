@@ -523,6 +523,98 @@ namespace Infrastructure.Migrations
                     b.ToTable("RentalExtras", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Extras.ReservationExtra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Id")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExtraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ExtraId")
+                        .HasColumnOrder(2);
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PriceType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("Daily")
+                        .HasColumnName("PriceType")
+                        .HasColumnOrder(6);
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("Quantity")
+                        .HasColumnOrder(4);
+
+                    b.Property<int>("RentalDayCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("RentalDayCount")
+                        .HasColumnOrder(5);
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ReservationId")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("TotalPrice")
+                        .HasColumnOrder(7);
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("UnitPrice")
+                        .HasColumnOrder(3);
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExtraId")
+                        .HasDatabaseName("IX_ReservationExtras_ExtraId");
+
+                    b.HasIndex("ReservationId")
+                        .HasDatabaseName("IX_ReservationExtras_ReservationId");
+
+                    b.HasIndex("ReservationId", "ExtraId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ReservationExtras_Reservation_Extra")
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("ReservationExtras", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Protection.BenefitCategory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -818,6 +910,464 @@ namespace Infrastructure.Migrations
                     b.ToTable("ProtectionPricings", "protection");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Rentals.Rental", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Id")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTimeOffset?>("ActualPickupAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ActualPickupAt")
+                        .HasColumnOrder(9);
+
+                    b.Property<DateTimeOffset?>("ActualReturnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ActualReturnAt")
+                        .HasColumnOrder(10);
+
+                    b.Property<string>("AdminNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("AdminNotes")
+                        .HasColumnOrder(27);
+
+                    b.Property<decimal?>("BillablePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("BillablePrice")
+                        .HasColumnOrder(14);
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("CancellationReason")
+                        .HasColumnOrder(23);
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CancelledAt")
+                        .HasColumnOrder(25);
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CompletedAt")
+                        .HasColumnOrder(24);
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CustomerId")
+                        .HasColumnOrder(2);
+
+                    b.Property<decimal>("DailyPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("DailyPrice")
+                        .HasColumnOrder(12);
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("EndDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("EndDate")
+                        .HasColumnOrder(7);
+
+                    b.Property<bool>("FullPaymentPaid")
+                        .HasColumnType("boolean")
+                        .HasColumnName("FullPaymentPaid")
+                        .HasColumnOrder(19);
+
+                    b.Property<DateTimeOffset?>("FullPaymentPaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("FullPaymentPaidAt")
+                        .HasColumnOrder(20);
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("Notes")
+                        .HasColumnOrder(26);
+
+                    b.Property<string>("PaymentId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("PaymentId")
+                        .HasColumnOrder(21);
+
+                    b.Property<Guid>("PickupBranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("PickupBranchId")
+                        .HasColumnOrder(4);
+
+                    b.Property<decimal?>("ProtectionDailyPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("ProtectionDailyPrice")
+                        .HasColumnOrder(16);
+
+                    b.Property<decimal?>("ProtectionDeductibleAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("ProtectionDeductibleAmount")
+                        .HasColumnOrder(17);
+
+                    b.Property<Guid?>("ProtectionPackageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ProtectionPackageId")
+                        .HasColumnOrder(15);
+
+                    b.Property<decimal>("ProtectionTotalPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("ProtectionTotalPrice")
+                        .HasColumnOrder(18);
+
+                    b.Property<string>("RentalNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("RentalNumber")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid?>("ReturnBranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ReturnBranchId")
+                        .HasColumnOrder(5);
+
+                    b.Property<int?>("ReturnKilometer")
+                        .HasColumnType("integer")
+                        .HasColumnName("ReturnKilometer")
+                        .HasColumnOrder(11);
+
+                    b.Property<DateTimeOffset>("StartDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("StartDate")
+                        .HasColumnOrder(6);
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("Status")
+                        .HasColumnOrder(22);
+
+                    b.Property<int>("TotalDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("TotalDays")
+                        .HasColumnOrder(8);
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("TotalPrice")
+                        .HasColumnOrder(13);
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("VehicleId")
+                        .HasColumnOrder(3);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("IX_Rentals_CustomerId");
+
+                    b.HasIndex("PickupBranchId");
+
+                    b.HasIndex("ProtectionPackageId")
+                        .HasDatabaseName("IX_Rentals_ProtectionPackageId")
+                        .HasFilter("\"IsDeleted\" = false AND \"ProtectionPackageId\" IS NOT NULL");
+
+                    b.HasIndex("RentalNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Rentals_RentalNumber");
+
+                    b.HasIndex("ReturnBranchId");
+
+                    b.HasIndex("VehicleId", "Status", "StartDate", "EndDate")
+                        .HasDatabaseName("IX_Rentals_Vehicle_Status_Dates");
+
+                    b.ToTable("Rentals", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Rentals.RentalSequence", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Year");
+
+                    b.ToTable("RentalSequences", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Reservations.Form.InspectionPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Id")
+                        .HasColumnOrder(0);
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("Caption")
+                        .HasColumnOrder(4);
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("Category")
+                        .HasColumnOrder(2);
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PhotoUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("PhotoUrl")
+                        .HasColumnOrder(3);
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("SortOrder")
+                        .HasColumnOrder(5);
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VehicleInspectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("VehicleInspectionId")
+                        .HasColumnOrder(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VehicleInspectionId", "Category")
+                        .HasDatabaseName("IX_InspectionPhotos_InspectionId_Category")
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("InspectionPhotos", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Reservations.Form.VehicleDamage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Id")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("Description")
+                        .HasColumnOrder(4);
+
+                    b.Property<decimal?>("EstimatedCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("EstimatedCost")
+                        .HasColumnOrder(7);
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPreExisting")
+                        .HasColumnType("boolean")
+                        .HasColumnName("IsPreExisting")
+                        .HasColumnOrder(6);
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("Location")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("PhotoUrl")
+                        .HasColumnOrder(5);
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("Severity")
+                        .HasColumnOrder(3);
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VehicleInspectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("VehicleInspectionId")
+                        .HasColumnOrder(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VehicleInspectionId");
+
+                    b.ToTable("VehicleDamages", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Reservations.Form.VehicleInspection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Id")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CustomerSignatureBase64")
+                        .HasColumnType("text")
+                        .HasColumnName("CustomerSignatureBase64")
+                        .HasColumnOrder(7);
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("FuelLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("FuelLevel")
+                        .HasColumnOrder(5);
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Kilometer")
+                        .HasColumnType("integer")
+                        .HasColumnName("Kilometer")
+                        .HasColumnOrder(4);
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("Notes")
+                        .HasColumnOrder(6);
+
+                    b.Property<Guid?>("RentalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("RentalId")
+                        .HasColumnOrder(2);
+
+                    b.Property<Guid?>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ReservationId")
+                        .HasColumnOrder(1);
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("Type")
+                        .HasColumnOrder(3);
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("VideoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("VideoUrl")
+                        .HasColumnOrder(8);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("IX_VehicleInspections_RentalId_Type")
+                        .HasFilter("\"IsDeleted\" = false AND \"RentalId\" IS NOT NULL");
+
+                    b.HasIndex("ReservationId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("IX_VehicleInspections_ReservationId_Type")
+                        .HasFilter("\"IsDeleted\" = false AND \"ReservationId\" IS NOT NULL");
+
+                    b.ToTable("VehicleInspections", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Reservations.Reservation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -840,7 +1390,7 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("AdminNotes")
-                        .HasColumnOrder(30);
+                        .HasColumnOrder(37);
 
                     b.Property<decimal?>("BillablePrice")
                         .HasPrecision(18, 2)
@@ -852,22 +1402,22 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("CancellationReason")
-                        .HasColumnOrder(28);
+                        .HasColumnOrder(32);
 
                     b.Property<DateTimeOffset?>("CancelledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("CancelledAt")
-                        .HasColumnOrder(27);
+                        .HasColumnOrder(31);
 
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("CompletedAt")
-                        .HasColumnOrder(26);
+                        .HasColumnOrder(30);
 
                     b.Property<DateTimeOffset?>("ConfirmedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ConfirmedAt")
-                        .HasColumnOrder(25);
+                        .HasColumnOrder(29);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -901,43 +1451,43 @@ namespace Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("DepositLockDeadline")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("DepositLockDeadline")
-                        .HasColumnOrder(19);
+                        .HasColumnOrder(23);
 
                     b.Property<bool>("DepositPaid")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("DepositPaid")
-                        .HasColumnOrder(16);
+                        .HasColumnOrder(20);
 
                     b.Property<DateTimeOffset?>("DepositPaidAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("DepositPaidAt")
-                        .HasColumnOrder(17);
+                        .HasColumnOrder(21);
 
                     b.Property<decimal?>("ForfeitedAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("ForfeitedAmount")
-                        .HasColumnOrder(34);
+                        .HasColumnOrder(35);
 
                     b.Property<string>("FullPaymentId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("FullPaymentId")
-                        .HasColumnOrder(22);
+                        .HasColumnOrder(26);
 
                     b.Property<bool>("FullPaymentPaid")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("FullPaymentPaid")
-                        .HasColumnOrder(20);
+                        .HasColumnOrder(24);
 
                     b.Property<DateTimeOffset?>("FullPaymentPaidAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("FullPaymentPaidAt")
-                        .HasColumnOrder(21);
+                        .HasColumnOrder(25);
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -948,24 +1498,24 @@ namespace Infrastructure.Migrations
                     b.Property<bool?>("IsDepositRefunded")
                         .HasColumnType("boolean")
                         .HasColumnName("IsDepositRefunded")
-                        .HasColumnOrder(32);
+                        .HasColumnOrder(33);
 
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("Notes")
-                        .HasColumnOrder(29);
+                        .HasColumnOrder(36);
 
                     b.Property<DateTimeOffset>("PaymentDeadline")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("PaymentDeadline")
-                        .HasColumnOrder(24);
+                        .HasColumnOrder(28);
 
                     b.Property<string>("PaymentId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("PaymentId")
-                        .HasColumnOrder(18);
+                        .HasColumnOrder(22);
 
                     b.Property<Guid>("PickupBranchId")
                         .HasColumnType("uuid")
@@ -987,11 +1537,36 @@ namespace Infrastructure.Migrations
                         .HasColumnName("PlannedStartDate")
                         .HasColumnOrder(6);
 
+                    b.Property<decimal?>("ProtectionDailyPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("ProtectionDailyPrice")
+                        .HasColumnOrder(17);
+
+                    b.Property<decimal?>("ProtectionDeductibleAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("ProtectionDeductibleAmount")
+                        .HasColumnOrder(18);
+
+                    b.Property<Guid?>("ProtectionPackageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ProtectionPackageId")
+                        .HasColumnOrder(16);
+
+                    b.Property<decimal>("ProtectionTotalPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("ProtectionTotalPrice")
+                        .HasColumnOrder(19);
+
                     b.Property<decimal?>("RefundedAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("RefundedAmount")
-                        .HasColumnOrder(33);
+                        .HasColumnOrder(34);
 
                     b.Property<decimal>("RemainingAmount")
                         .HasPrecision(18, 2)
@@ -1015,7 +1590,7 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("Status")
-                        .HasColumnOrder(23)
+                        .HasColumnOrder(27)
                         .HasComment("PendingPayment, Confirmed, Active, Completed, Expired, Cancelled");
 
                     b.Property<decimal>("TotalPrice")
@@ -1049,6 +1624,10 @@ namespace Infrastructure.Migrations
                         .HasFilter("\"IsDeleted\" = false AND \"Status\" = 'PendingPayment'");
 
                     b.HasIndex("PickupBranchId");
+
+                    b.HasIndex("ProtectionPackageId")
+                        .HasDatabaseName("IX_Reservations_ProtectionPackageId")
+                        .HasFilter("\"IsDeleted\" = false AND \"ProtectionPackageId\" IS NOT NULL");
 
                     b.HasIndex("ReservationNumber")
                         .IsUnique()
@@ -1921,9 +2500,25 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Reservations.Reservation", null)
+                    b.HasOne("Domain.Entities.Rentals.Rental", null)
                         .WithMany("Extras")
                         .HasForeignKey("RentalId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Extra");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Extras.ReservationExtra", b =>
+                {
+                    b.HasOne("Domain.Entities.Extras.Extra", "Extra")
+                        .WithMany()
+                        .HasForeignKey("ExtraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Reservations.Reservation", null)
+                        .WithMany("Extras")
+                        .HasForeignKey("ReservationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1952,6 +2547,86 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProtectionPackage");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Rentals.Rental", b =>
+                {
+                    b.HasOne("Domain.Entities.Customers.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Branchs.Branch", "PickupBranch")
+                        .WithMany()
+                        .HasForeignKey("PickupBranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Protection.ProtectionPackage", "ProtectionPackage")
+                        .WithMany()
+                        .HasForeignKey("ProtectionPackageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.Branchs.Branch", "ReturnBranch")
+                        .WithMany()
+                        .HasForeignKey("ReturnBranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.Vehicles.Vehicle", "Vehicle")
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("PickupBranch");
+
+                    b.Navigation("ProtectionPackage");
+
+                    b.Navigation("ReturnBranch");
+
+                    b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Reservations.Form.InspectionPhoto", b =>
+                {
+                    b.HasOne("Domain.Entities.Reservations.Form.VehicleInspection", "VehicleInspection")
+                        .WithMany("Photos")
+                        .HasForeignKey("VehicleInspectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("VehicleInspection");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Reservations.Form.VehicleDamage", b =>
+                {
+                    b.HasOne("Domain.Entities.Reservations.Form.VehicleInspection", "VehicleInspection")
+                        .WithMany("Damages")
+                        .HasForeignKey("VehicleInspectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("VehicleInspection");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Reservations.Form.VehicleInspection", b =>
+                {
+                    b.HasOne("Domain.Entities.Rentals.Rental", "Rental")
+                        .WithMany("Inspections")
+                        .HasForeignKey("RentalId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.Reservations.Reservation", "Reservation")
+                        .WithMany("Inspections")
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Rental");
+
+                    b.Navigation("Reservation");
+                });
+
             modelBuilder.Entity("Domain.Entities.Reservations.Reservation", b =>
                 {
                     b.HasOne("Domain.Entities.Customers.Customer", "Customer")
@@ -1965,6 +2640,11 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("PickupBranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Domain.Entities.Protection.ProtectionPackage", "ProtectionPackage")
+                        .WithMany()
+                        .HasForeignKey("ProtectionPackageId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Entities.Branchs.Branch", "ReturnBranch")
                         .WithMany("ReturnReservations")
@@ -1980,6 +2660,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("PickupBranch");
+
+                    b.Navigation("ProtectionPackage");
 
                     b.Navigation("ReturnBranch");
 
@@ -2115,9 +2797,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("Pricing");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Rentals.Rental", b =>
+                {
+                    b.Navigation("Extras");
+
+                    b.Navigation("Inspections");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Reservations.Form.VehicleInspection", b =>
+                {
+                    b.Navigation("Damages");
+
+                    b.Navigation("Photos");
+                });
+
             modelBuilder.Entity("Domain.Entities.Reservations.Reservation", b =>
                 {
                     b.Navigation("Extras");
+
+                    b.Navigation("Inspections");
                 });
 
             modelBuilder.Entity("Domain.Entities.Roles.Permission", b =>

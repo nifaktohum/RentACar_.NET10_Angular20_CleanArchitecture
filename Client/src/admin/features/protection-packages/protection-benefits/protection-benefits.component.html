@@ -10,9 +10,11 @@
         <p>Koruma paketlerinde kullanılan tüm kapsamları listeleyebilir ve yönetebilirsin.</p>
       </div>
       <div class="header-right">
+        @if(canCreate()) {
         <p-button (click)="openCreateDialog()" icon="ri-add-large-line" pTooltip="Yeni Kapsam Ekle"
           tooltipPosition="top" [raised]="true" class="p-button-add">
         </p-button>
+        }
         <p-button class="p-button-reset" severity="contrast" icon="ri-reset-left-fill" pTooltip="Yenile"
           tooltipPosition="top" (onClick)="refreshData()" [loading]="isLoading()" [raised]="true">
         </p-button>
@@ -68,13 +70,17 @@
             <!-- // İşlemler -->
             <td>
               <div class="action-buttons">
+                @if (canUpdate()) {
                 <button pButton type="button" class="p-button-text p-button-primary p-button-rounded btn-edit"
                   icon="ri-edit-line" pTooltip="Düzenle" tooltipPosition="top" (click)="openEditDialog(benefit)">
                 </button>
+                }
+                @if (canDelete()) {
                 <button pButton type="button" class="p-button-text p-button-danger p-button-rounded btn-delete"
                   icon="ri-delete-bin-line" pTooltip="Sil" tooltipPosition="top"
                   (click)="deleteBenefit(benefit.id, benefit.name)">
                 </button>
+                }
               </div>
             </td>
           </tr>

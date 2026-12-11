@@ -1,13 +1,12 @@
 export interface RentalExtra {
   id: string;
   rentalId: string;
-  extraId: string;
-  extraName: string;
-  extraIcon: string | null;
+  extraProductId: string;
+  productName: string;
   unitPrice: number;
   quantity: number;
   totalPrice: number;
-  priceType: 'Daily' | 'Rental';
+  priceType: string;
   createdAt: string;
   createdBy: string;
 }

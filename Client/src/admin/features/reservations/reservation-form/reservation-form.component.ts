@@ -29,6 +29,9 @@ import { CardModule } from 'primeng/card';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 import { environment } from '../../../../environments/environment';
+import { ProtectionPackageService } from '../../../core/services/protection-packages/protection-package.service';
+import { DeductibleType, ProtectionLevel, ProtectionPackage } from '../../../core/models/protection-package/protection-package.model';
+import { ProtectionPricing } from '../../../core/models/protection-package/protection-pricing.model';
 
 @Component({
   selector: 'app-reservation-form',
@@ -61,6 +64,7 @@ export class ReservationFormComponent implements OnInit {
   private readonly branchService = inject(BranchService);
   private readonly vehicleService = inject(VehicleService);
   private readonly extraService = inject(ExtraService);
+  private readonly protectionService = inject(ProtectionPackageService);
   private readonly reservationService = inject(ReservationService);
   private readonly router = inject(Router);
 
@@ -91,6 +95,11 @@ export class ReservationFormComponent implements OnInit {
   readonly allExtras = signal<ExtraSummary[]>([]);
   readonly selectedExtras = signal<SelectedExtra[]>([]);
   readonly isLoadingExtras = signal<boolean>(false);
+
+  // ==================== STEP 5: KORUMA PAKETİ ====================
+  readonly allProtectionPackages = signal<ProtectionPackage[]>([]);
+  readonly selectedProtectionPackage = signal<ProtectionPackage | null>(null);
+  readonly isLoadingProtection = signal<boolean>(false);
 
   // ==================== STEP 5: ÖZET ====================
   readonly notes = signal<string>('');
@@ -125,7 +134,21 @@ export class ReservationFormComponent implements OnInit {
     }, 0);
   });
 
-  readonly grandTotal = computed(() => this.vehicleTotal() + this.extrasTotal());
+  readonly protectionDailyPrice = computed(() => {
+    const p = this.selectedProtectionPackage();
+    if (!p || !p.pricing || p.pricing.length === 0) return 0;
+    const valid = p.pricing.find(pr => pr.isDefault && pr.isCurrentlyValid);
+    return valid?.dailyPrice ?? 0;
+  });
+
+  readonly protectionTotalPrice = computed(() => {
+    const d = this.plannedDays();
+    return Math.round(this.protectionDailyPrice() * d * 100) / 100;
+  });
+
+  readonly grandTotal = computed(() =>
+    this.vehicleTotal() + this.extrasTotal() + this.protectionTotalPrice()
+  );
   readonly depositAmount = computed(() => Math.round(this.grandTotal() * 0.20 * 100) / 100);
   readonly remainingAmount = computed(() => Math.round((this.grandTotal() - this.depositAmount()) * 100) / 100);
 
@@ -138,9 +161,11 @@ export class ReservationFormComponent implements OnInit {
     return e.getTime() > s.getTime();
   });
   readonly isStep3Valid = computed(() => this.selectedVehicle() !== null);
-  readonly isStep4Valid = computed(() => true);
+  readonly isStep4Valid = computed(() => true);  // Protection opsiyonel
+  readonly isStep5Valid = computed(() => true);  // Extras opsiyonel
   readonly isAllValid = computed(() =>
-    this.isStep1Valid() && this.isStep2Valid() && this.isStep3Valid() && this.isStep4Valid());
+    this.isStep1Valid() && this.isStep2Valid() && this.isStep3Valid() &&
+    this.isStep4Valid() && this.isStep5Valid());
 
   // ==================== BREADCRUMB ====================
   readonly breadcrumbs = signal<BreadCrumbModel[]>([
@@ -152,7 +177,8 @@ export class ReservationFormComponent implements OnInit {
   ngOnInit(): void {
     this.breadcrumbService.reset(this.breadcrumbs());
     this.loadExtras();
-
+    this.loadBranches();
+    this.loadProtectionPackages(); 
     const draft = localStorage.getItem('reservation_draft');
     if (draft) {
       try {
@@ -173,6 +199,7 @@ export class ReservationFormComponent implements OnInit {
 
         if (parsed.vehicle) this.selectedVehicle.set(parsed.vehicle);
         if (parsed.extras) this.selectedExtras.set(parsed.extras);
+        if (parsed.protectionPackage) this.selectedProtectionPackage.set(parsed.protectionPackage);
         if (parsed.notes) this.notes.set(parsed.notes);
 
         if (this.currentStep() === 3 && this.isStep2Valid()) {
@@ -183,10 +210,7 @@ export class ReservationFormComponent implements OnInit {
       } catch (e) {
         console.error('Taslak yüklenemedi', e);
       }
-    }
-
-    this.loadBranches();
-  
+    }  
   }
 
   // Yerel saat dilimini koruyan ISO formatı (Timezone kaymasını önler)
@@ -201,9 +225,10 @@ export class ReservationFormComponent implements OnInit {
       customer: this.selectedCustomer(),
       pickupBranch: this.selectedPickupBranch(),
       returnBranch: this.selectedReturnBranch(),
-      startDate: this.toLocalISO(this.plannedStartDate()), // DÜZELTİLDİ
-      endDate: this.toLocalISO(this.plannedEndDate()),     // DÜZELTİLDİ
+      startDate: this.toLocalISO(this.plannedStartDate()), 
+      endDate: this.toLocalISO(this.plannedEndDate()),     
       vehicle: this.selectedVehicle(),
+      protectionPackage: this.selectedProtectionPackage(),
       extras: this.selectedExtras(),
       notes: this.notes()
     };
@@ -401,6 +426,69 @@ export class ReservationFormComponent implements OnInit {
     return Math.round(unit * item.quantity * 100) / 100;
   }
 
+  // ==================== STEP : KORUMA PAKETİ ====================
+  loadProtectionPackages(): void {
+    this.isLoadingProtection.set(true);
+    this.protectionService.getAll().subscribe({
+      next: (res) => {
+        if (res.isSuccessful && res.data) {
+          const active = res.data
+            .filter(p => p.isActive)
+            .sort((a, b) => a.displayOrder - b.displayOrder);
+          this.allProtectionPackages.set(active);
+        }
+      },
+      complete: () => this.isLoadingProtection.set(false),
+      error: () => {
+        this.isLoadingProtection.set(false);
+        this.messageService.add({
+          severity: 'error', summary: 'Hata', detail: 'Koruma paketleri yüklenemedi.'
+        });
+      }
+    });
+  }
+
+  selectProtectionPackage(pkg: ProtectionPackage | null): void {
+    this.selectedProtectionPackage.set(pkg);
+    this.saveDraft();
+  }
+
+  isProtectionSelected(pkgId: string): boolean {
+    return this.selectedProtectionPackage()?.id === pkgId;
+  }
+
+  getProtectionLevelLabel(level: ProtectionLevel): string {
+    const labels: Record<ProtectionLevel, string> = {
+      [ProtectionLevel.Basic]: 'Temel',
+      [ProtectionLevel.Standard]: 'Standart',
+      [ProtectionLevel.Plus]: 'Artı',
+      [ProtectionLevel.Premium]: 'Premium',
+      [ProtectionLevel.Platinum]: 'Platin',
+    };
+    return labels[level] ?? 'Bilinmiyor';
+  }
+
+  getDeductibleLabel(type: DeductibleType): string {
+    const labels: Record<DeductibleType, string> = {
+      [DeductibleType.WithDeductible]: 'Muafiyetli',
+      [DeductibleType.ZeroDeductible]: 'Muafiyetsiz',
+      [DeductibleType.ReducedDeductible]: 'Düşük Muafiyetli',
+    };
+    return labels[type] ?? 'Bilinmiyor';
+  }
+
+  getDeductibleSeverity(type: DeductibleType): 'success' | 'warn' | 'info' {
+    switch (type) {
+      case DeductibleType.ZeroDeductible: return 'success';
+      case DeductibleType.ReducedDeductible: return 'info';
+      case DeductibleType.WithDeductible: return 'warn';
+      default: return 'info';
+    }
+  }
+  getActivePricing(pkg: ProtectionPackage): ProtectionPricing | null {
+    return pkg.pricing?.find(p => p.isDefault && p.isCurrentlyValid) ?? null;
+  }
+
   // ==================== STEP 5: SUBMIT ====================
   submit(): void {
     if (!this.isAllValid()) {
@@ -420,8 +508,9 @@ export class ReservationFormComponent implements OnInit {
       plannedStartDate: this.plannedStartDate()!.toISOString(),
       plannedEndDate: this.plannedEndDate()!.toISOString(),
       notes: this.notes().trim() || null,
+      protectionPackageId: this.selectedProtectionPackage()?.id ?? null,
       extras: this.selectedExtras().map((se) => ({
-        extraId: se.extra.id,
+        extraProductId: se.extra.id,
         quantity: se.quantity,
       })),
     };

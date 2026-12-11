@@ -5,7 +5,9 @@ using Domain.Entities.Categories;
 using Domain.Entities.Customers;
 using Domain.Entities.Extras;
 using Domain.Entities.Protection;
+using Domain.Entities.Rentals;
 using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Form;
 using Domain.Entities.Roles;
 using Domain.Entities.Users;
 using Domain.Entities.Vehicles;
@@ -43,6 +45,7 @@ public class AppDbContext : DbContext, IUnitOfWork
   // Extras
   public DbSet<Extra> Extras { get; set; }
   public DbSet<RentalExtra> RentalExtras { get; set; }
+  public DbSet<ReservationExtra> ReservationExtras { get; set; }
 
   // Protection
   public DbSet<ProtectionPackage> ProtectionPackages { get; set; }
@@ -62,6 +65,10 @@ public class AppDbContext : DbContext, IUnitOfWork
   // Reservations
   public DbSet<Reservation> Reservations { get; set; }
   public DbSet<ReservationSequence> ReservationSequences { get; set; }
+
+  // Rentals
+  public DbSet<Rental> Rentals { get; set; }
+  public DbSet<RentalSequence> RentalSequences { get; set; }
 
 
   // ==================== MODEL CREATING ====================
@@ -83,6 +90,44 @@ public class AppDbContext : DbContext, IUnitOfWork
         .HasDatabaseName("IX_Users_Email")
         .IsUnique()
         .HasFilter("\"IsDeleted\" = false");
+
+    modelBuilder.Entity<RentalSequence>()
+        .Property(x => x.Year)
+        .ValueGeneratedNever();
+
+    modelBuilder.Entity<VehicleInspection>()
+    .Property(x => x.Id)
+    .ValueGeneratedNever();
+
+    modelBuilder.Entity<VehicleDamage>()
+        .Property(x => x.Id)
+        .ValueGeneratedNever();
+
+    modelBuilder.Entity<InspectionPhoto>()
+        .Property(x => x.Id)
+        .ValueGeneratedNever();
+
+    // kayıtlı tüm entity türlerini tek tek gezer.
+    foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+    {
+      // İlgili entity'ye ait tüm sütun/özellik tanımlarını (Id, CreatedAt, CascoEndDate vb.) dolaşır.
+      foreach (var property in entityType.GetProperties())
+      {
+        // Sadece CLR tipi tam olarak DateTimeOffset olan alanları seçer (nullable DateTimeOffset? ise typeof(DateTimeOffset?) ayrıca kontrol edilmelidir).
+        if (property.ClrType == typeof(DateTimeOffset))
+        {
+          // Seçilen property'ye özel bir dönüşüm (ValueConverter) kuralı bağlar.
+          property.SetValueConverter(
+              // İlk <DateTimeOffset>: Uygulama/C# tarafındaki tip.
+              // İkinci <DateTimeOffset>: Veritabanına gönderilen/okunan tip.
+              new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTimeOffset, DateTimeOffset>(
+                  // Yazma (C# -> PostgreSQL): Gelen değeri (ör. +03:00) UTC'ye (Offset 0) çevirir; Npgsql bu sayede hata vermez.
+                  v => v.ToUniversalTime(),
+                  // Okuma (PostgreSQL -> C#): Veritabanından gelen değeri olduğu gibi geri döndürür.
+                  v => v));
+        }
+      }
+    }
 
     base.OnModelCreating(modelBuilder);
   }

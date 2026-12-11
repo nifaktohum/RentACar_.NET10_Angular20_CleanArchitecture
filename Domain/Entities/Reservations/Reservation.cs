@@ -2,6 +2,9 @@ using Domain.Abstractions;
 using Domain.Entities.Branchs;
 using Domain.Entities.Customers;
 using Domain.Entities.Extras;
+using Domain.Entities.Protection;
+using Domain.Entities.Reservations.Enum;
+using Domain.Entities.Reservations.Form; 
 using Domain.Entities.Vehicles;
 using Domain.Exceptions;
 
@@ -24,7 +27,7 @@ public sealed class Reservation : BaseEntity
     Vehicle = null!;
     PickupBranch = null!;
     ReturnBranch = null;
-    Extras = new List<RentalExtra>();
+    Extras = new List<ReservationExtra>();
   }
 
   // ==================== PUBLIC CONSTRUCTOR ====================
@@ -85,7 +88,7 @@ public sealed class Reservation : BaseEntity
     Vehicle = null!;
     PickupBranch = null!;
     ReturnBranch = null;
-    Extras = new List<RentalExtra>();
+    Extras = new List<ReservationExtra>();
   }
 
   // ==================== PROPERTIES ====================
@@ -148,13 +151,29 @@ public sealed class Reservation : BaseEntity
   public DateTimeOffset? CompletedAt { get; private set; }
   public DateTimeOffset? CancelledAt { get; private set; }
   public string? CancellationReason { get; private set; }
-
-  // ---------- Extralar ----------
-  public ICollection<RentalExtra> Extras { get; private set; } = new List<RentalExtra>();
-
-  // ---------- Notlar ----------
   public string? Notes { get; private set; }
   public string? AdminNotes { get; private set; }
+
+  // ---------- Koruma Paketi ----------
+  public Guid? ProtectionPackageId { get; private set; }
+  public ProtectionPackage? ProtectionPackage { get; private set; }
+
+  // Fiyat snapshot (paket sonradan değişse bile rezervasyon etkilenmez)
+  public decimal? ProtectionDailyPrice { get; private set; }
+  public decimal? ProtectionDeductibleAmount { get; private set; }
+  public decimal ProtectionTotalPrice { get; private set; }
+
+  // ---------- Extralar ----------
+  public ICollection<ReservationExtra> Extras { get; private set; } = new List<ReservationExtra>();
+
+  // ---------- Ekspertizler (Teslimat ve İade Tutanakları) ----------
+  private readonly List<VehicleInspection> _inspections = new();
+  public IReadOnlyCollection<VehicleInspection> Inspections => _inspections.AsReadOnly();
+
+  // Kolay erişim (Navigation Property gibi çalışır)
+  public VehicleInspection? PickupInspection => _inspections.FirstOrDefault(i => i.Type == InspectionType.Pickup);
+  public VehicleInspection? ReturnInspection => _inspections.FirstOrDefault(i => i.Type == InspectionType.Return);
+
 
   // ==================== DOMAIN METOTLARI ====================
 
@@ -251,6 +270,7 @@ public sealed class Reservation : BaseEntity
 
     UpdateMetadata(updatedBy);
   }
+
   /// Araç müşteriye teslim edildi → Durum 'Active'.
   /// Tam ödeme yapılmadan araç teslim edilemez.
 
@@ -322,11 +342,9 @@ public sealed class Reservation : BaseEntity
 
     var vehiclePrice = DailyPrice * billableDays;
     var extrasTotal = Extras.Sum(e => e.TotalPrice);
-    BillablePrice = vehiclePrice + extrasTotal;
+    BillablePrice = vehiclePrice + extrasTotal + ProtectionTotalPrice;
 
     // 2. ERKEN İADE KİLİDİNİ KIR (Aracı kalan günler için serbest bırak)
-    // Eğer müşteri planlanan tarihten önce iade ettiyse, planlanan bitiş tarihini fiili iade tarihine çekiyoruz.
-    // Böylece ConflictingReservationsSpecification bu rezervasyonu "bitmiş" sayar ve kalan günleri başkasına kiralayabiliriz.
     if (actualReturnAt < PlannedEndDate)
     {
       PlannedEndDate = actualReturnAt;
@@ -334,6 +352,7 @@ public sealed class Reservation : BaseEntity
 
     UpdateMetadata(updatedBy);
   }
+
   /// 15 dk checkout hold doldu → Durum 'Expired'. (Katman 1)
   public void MarkAsExpired(Guid updatedBy)
   {
@@ -349,7 +368,6 @@ public sealed class Reservation : BaseEntity
   }
 
   /// Depozito yatırıldı ama 24 saat içinde tam ödeme yapılmadı → Durum 'Cancelled'.
-  /// Depozito yanar (iade edilmez). (Katman 2)
   public void MarkAsCancelledAfterDeposit(Guid updatedBy)
   {
     if (Status != ReservationStatus.Confirmed)
@@ -370,14 +388,10 @@ public sealed class Reservation : BaseEntity
     CancelledAt = DateTimeOffset.UtcNow;
     DepositLockDeadline = null;
 
-    // DepositPaid = true KALIR → depozito yandı, muhasebe/raporlama için görünür.
-    // FullPaymentPaid = false KALIR → tam ödeme hiç yapılmadı.
-
     UpdateMetadata(updatedBy);
   }
 
   /// Rezervasyon iptali (Aktif/Tamamlanmış iptal edilemez).
-  /// İptal işlemini gerçekleştirir ve iade tutarlarını belirler.
   public void Cancel(string reason, Guid updatedBy)
   {
     if (Status == ReservationStatus.Cancelled)
@@ -393,7 +407,7 @@ public sealed class Reservation : BaseEntity
       throw new DomainValidationException("İptal sebebi zorunludur!", nameof(reason));
 
     // 🚨 İADE HESABI
-    if (DepositPaid && (Status == ReservationStatus.Confirmed)) // Sadece depozito ödenmişse ve araç teslim edilmemişse
+    if (DepositPaid && (Status == ReservationStatus.Confirmed))
     {
       var refundPercentage = CalculateRefundPercentage();
 
@@ -411,7 +425,6 @@ public sealed class Reservation : BaseEntity
     }
     else
     {
-      // Eğer depozito ödenmemişse iade hesabı yapılmaz
       IsDepositRefunded = false;
       RefundedAmount = 0;
       ForfeitedAmount = 0;
@@ -426,26 +439,48 @@ public sealed class Reservation : BaseEntity
     UpdateMetadata(updatedBy);
   }
 
-  /// Planlanan başlangıç tarihine kalan süreye göre iade oranını hesaplar.
-  /// Dönen değer: 1.0 (Tam iade), 0.5 (Kısmi iade), 0.0 (İade yok)
   public decimal CalculateRefundPercentage()
   {
-    if (!DepositPaid) return 0m; // Depozito ödenmemişse iade yok
+    if (!DepositPaid) return 0m;
 
     var timeUntilStart = PlannedStartDate - DateTimeOffset.UtcNow;
     var hoursUntilStart = timeUntilStart.TotalHours;
 
-    if (hoursUntilStart >= 48) return 1.0m;  // %100 İade
-    if (hoursUntilStart >= 24) return 0.5m;  // %50 İade
-    return 0.0m;                             // İade Yok (Yandı)
+    if (hoursUntilStart >= 48) return 1.0m;
+    if (hoursUntilStart >= 24) return 0.5m;
+    return 0.0m;
   }
+
   public void SetAdminNotes(string? adminNotes, Guid updatedBy)
   {
     AdminNotes = adminNotes;
     UpdateMetadata(updatedBy);
   }
 
-  public void AddExtra(RentalExtra extra)
+  public void SetProtectionPackage(ProtectionPackage package, ProtectionPricing pricing)
+  {
+    if (package == null) throw new ArgumentNullException(nameof(package));
+    if (pricing == null) throw new ArgumentNullException(nameof(pricing));
+
+    if (ProtectionPackageId.HasValue)
+      throw new DomainValidationException("Bu rezervasyona zaten koruma paketi eklenmiş!");
+
+    if (!package.IsActive || package.IsDeleted)
+      throw new DomainValidationException("Koruma paketi aktif değil!");
+
+    if (pricing.DailyPrice is null && pricing.DeductibleAmount is null)
+      throw new DomainValidationException("Koruma paketi için ne günlük fiyat ne muafiyet tanımlı olamaz!");
+
+    ProtectionPackageId = package.Id;
+    ProtectionPackage = package;
+    ProtectionDailyPrice = pricing.DailyPrice;
+    ProtectionDeductibleAmount = pricing.DeductibleAmount;
+    ProtectionTotalPrice = (pricing.DailyPrice ?? 0m) * PlannedDays;
+
+    RecalculateTotalPrice();
+  }
+
+  public void AddExtra(ReservationExtra extra)
   {
     if (extra == null)
       throw new ArgumentNullException(nameof(extra));
@@ -460,34 +495,41 @@ public sealed class Reservation : BaseEntity
   private void RecalculateTotalPrice()
   {
     var extrasTotal = Extras.Sum(e => e.TotalPrice);
-    TotalPrice = (DailyPrice * PlannedDays) + extrasTotal;
+    TotalPrice = (DailyPrice * PlannedDays) + extrasTotal + ProtectionTotalPrice;
     DepositAmount = CalculateDeposit(TotalPrice);
     RemainingAmount = TotalPrice - DepositAmount;
   }
 
+  // ==================== EKSPERTİZ METOTLARI ====================
+
+  public void AddInspection(VehicleInspection inspection)
+  {
+    if (inspection == null)
+      throw new ArgumentNullException(nameof(inspection));
+
+    if (inspection.ReservationId != Id)
+      throw new DomainValidationException("Ekspertiz rezervasyon ID'si uyuşmuyor!");
+
+    if (_inspections.Any(i => i.Type == inspection.Type))
+      throw new DomainValidationException($"Bu rezervasyon için zaten bir {inspection.Type} ekspertizi var!");
+
+    _inspections.Add(inspection);
+  }
+
   // ==================== İŞ KURALLARI ====================
 
-  /// Araç şu an fiziksel olarak rezerve/kilitli mi? 3 katmanlı kilit mantığı.
   public bool IsVehicleLocked()
   {
     var now = DateTimeOffset.UtcNow;
 
     return Status switch
     {
-      // Katman 3: Active → tarih aralığı boyunca kilitli
       ReservationStatus.Active => true,
-
-      // Katman 3: Confirmed + tam ödeme → tarih aralığı boyunca kilitli
       ReservationStatus.Confirmed when FullPaymentPaid => true,
-
-      // Katman 2: Confirmed + sadece depozito → 24 saatlik kilit
       ReservationStatus.Confirmed when !FullPaymentPaid =>
           DepositLockDeadline.HasValue && DepositLockDeadline.Value > now,
-
-      // Katman 1: PendingPayment → 15 dk checkout hold
       ReservationStatus.PendingPayment =>
           PaymentDeadline > now,
-
       _ => false
     };
   }
@@ -510,27 +552,23 @@ public sealed class Reservation : BaseEntity
     return BillablePrice.Value - TotalPrice;
   }
 
-  // Domain/Entities/Reservations/Reservation.cs içine ekle
   public bool IsBlocking(DateTimeOffset now)
   {
     if (!IsActive || IsDeleted)
       return false;
 
-    // Katman 3: Tam ödeme yapıldı veya araç teslim edildi → her zaman bloklar
     if (Status == ReservationStatus.Active)
       return true;
 
     if (Status == ReservationStatus.Confirmed && FullPaymentPaid)
       return true;
 
-    // Katman 2: Depozito ödendi, tam ödeme yok → 24 saat dolmadıysa bloklar
     if (Status == ReservationStatus.Confirmed
         && !FullPaymentPaid
         && DepositLockDeadline.HasValue
         && DepositLockDeadline.Value > now)
       return true;
 
-    // Katman 1: PendingPayment → 15 dk checkout hold dolmadıysa bloklar
     if (Status == ReservationStatus.PendingPayment
         && PaymentDeadline > now)
       return true;

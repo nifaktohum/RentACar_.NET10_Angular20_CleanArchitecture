@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.Extras.Dto;
 using Domain.Entities.Extras;
 using Domain.Entities.Extras.Enum;
@@ -11,6 +12,7 @@ using TS.Result;
 
 namespace Application.Features.Extras.Commands;
 
+[Permission("Extras.Create")]
 public sealed record CreateExtraCommand(
     string Name,          // Ekstra hizmetin adı
     string? Description,  // Ekstra hizmetin açıklaması

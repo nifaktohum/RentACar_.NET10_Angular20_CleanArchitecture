@@ -1,0 +1,156 @@
+ @if (headerInfo()) {
+<div class="inspection-page">
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-left">
+      <p-button icon="ri-arrow-left-line" [text]="true" severity="secondary" (onClick)="goBack()"></p-button>
+      <h2>{{ title }}</h2>
+    </div>
+    <div class="header-right">
+      <span class="doc-no">
+        {{ entityType() === 'rental' ? headerInfo()?.rentalNumber : headerInfo()?.reservationNumber }}
+      </span>
+    </div>
+  </div>
+
+  <div class="grid-layout">
+    <!-- SOL KOLON -->
+    <div class="left-col">
+
+      <!-- MÜŞTERİ & ARAÇ BİLGİLERİ -->
+      <p-card header="Müşteri & Araç">
+        <div class="info-grid">
+          <div class="info-item"><label>Müşteri:</label><span>{{ headerInfo()?.customerName }}</span></div>
+          <div class="info-item"><label>Araç:</label><span>{{ headerInfo()?.vehicleBrand }} {{
+              headerInfo()?.vehicleModel }}</span></div>
+          <div class="info-item"><label>Plaka:</label><span>{{ headerInfo()?.vehiclePlate }}</span></div>
+        </div>
+      </p-card>
+
+      <!-- KM & YAKIT -->
+      <p-card header="Araç Durumu">
+        <div class="form-row">
+          <div class="field">
+            <label>Kilometre <span class="required">*</span></label>
+            <p-inputNumber [(ngModel)]="kilometer" [min]="0" [showButtons]="false" placeholder="Örn: 45200"
+              class="w-full"></p-inputNumber>
+          </div>
+          <div class="field">
+            <label>Yakıt Seviyesi (%)</label>
+            <p-inputNumber [(ngModel)]="fuelLevel" [min]="0" [max]="100" [showButtons]="true"
+              class="w-full"></p-inputNumber>
+          </div>
+        </div>
+      </p-card>
+
+      <!-- HASAR TESPİTİ -->
+      <p-card header="Hasar Tespiti">
+        <div class="damage-section">
+          <div class="damage-list">
+            <h4>Tespit Edilen Hasarlar ({{ damages.length }})</h4>
+            @if (damages.length === 0) {
+            <p class="empty-message">Hasar tespit edilmedi.</p>
+            }
+            @for (d of damages; track $index) {
+            <div class="damage-item">
+              <div class="damage-info">
+                <span class="severity-tag" [class]="'severity-' + d.severity.toLowerCase()">{{ d.severity }}</span>
+                <strong>{{ d.location }}</strong>
+                @if (d.description) { <small>- {{ d.description }}</small> }
+              </div>
+              <p-button icon="ri-delete-bin-line" severity="danger" [text]="true" size="small"
+                (onClick)="removeDamage($index)"></p-button>
+            </div>
+            }
+          </div>
+          <p-divider></p-divider>
+          <div class="add-damage-form">
+            <h4>Yeni Hasar Ekle</h4>
+            <div class="form-row">
+              <p-inputText [(ngModel)]="newDamage.location" placeholder="Konum (Örn: Sol Ön Kapı)"
+                class="w-full"></p-inputText>
+              <select [(ngModel)]="newDamage.severity" class="severity-select">
+                <option value="Minor">Küçük Çizik</option>
+                <option value="Major">Büyük Hasar</option>
+                <option value="Critical">Kritik Hasar</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <p-inputText [(ngModel)]="newDamage.description" placeholder="Açıklama (opsiyonel)"
+                class="w-full"></p-inputText>
+              <p-button label="Ekle" icon="ri-add-line" severity="primary" (onClick)="addDamage()"></p-button>
+            </div>
+          </div>
+        </div>
+      </p-card>
+
+      <!-- FOTOĞRAFLAR -->
+      <p-card header="Fotoğraflar ({{ photos.length }})">
+        @if (photos.length > 0) {
+        <div class="photo-grid">
+          @for (p of photos; track $index) {
+          <div class="photo-card">
+            <img [src]="p.photoUrl" alt="Fotoğraf" />
+            <div class="photo-info">
+              <span>{{ p.category }}</span>
+              <p-button icon="ri-delete-bin-line" severity="danger" [text]="true" size="small"
+                (onClick)="removePhoto($index)"></p-button>
+            </div>
+          </div>
+          }
+        </div>
+        }
+        <p-divider></p-divider>
+        <div class="add-photo-form">
+          <select [(ngModel)]="newPhoto.category" class="category-select">
+            <option value="Front">Ön</option>
+            <option value="Back">Arka</option>
+            <option value="Left">Sol</option>
+            <option value="Right">Sağ</option>
+            <option value="Interior">İç Mekan</option>
+            <option value="Km">Kilometre</option>
+            <option value="Fuel">Yakıt</option>
+          </select>
+          <p-inputText [(ngModel)]="newPhoto.photoUrl" placeholder="Fotoğraf URL" class="w-full"></p-inputText>
+          <p-button label="Ekle" icon="ri-add-line" severity="primary" (onClick)="addPhoto()"></p-button>
+        </div>
+      </p-card>
+
+    </div>
+
+    <!-- SAĞ KOLON -->
+    <div class="right-col">
+
+      <!-- NOTLAR -->
+      <p-card header="Notlar">
+        <textarea [(ngModel)]="notes" rows="4" placeholder="Araç durumu, eksik malzemeler, özel durumlar..."
+          class="w-full"></textarea>
+      </p-card>
+
+      <!-- İMZA -->
+      <p-card header="İmza & Onay">
+        <div class="signature-placeholder">
+          <i class="ri-pencil-line"></i>
+          <span>Müşteri imza alanı (Canvas eklenecek)</span>
+        </div>
+        <div class="approval-checkbox">
+          <input type="checkbox" id="customerApproval" [(ngModel)]="customerApproval" />
+          <label for="customerApproval">
+            Müşteri olarak, aracı yukarıda belirtilen durumda teslim aldığımı ve tüm malzemelerin kontrolünü yaptığımı
+            onaylıyorum.
+          </label>
+        </div>
+      </p-card>
+
+      <!-- BUTONLAR -->
+      <div class="action-buttons">
+        <p-button label="İptal" icon="ri-close-line" severity="secondary" (onClick)="goBack()"
+          styleClass="w-full"></p-button>
+        <p-button [label]="mode() === 'pickup' ? 'Teslimi Tamamla' : 'İadeyi Tamamla'" icon="ri-check-line"
+          severity="success" [loading]="isLoading()" (onClick)="onSubmit()" styleClass="w-full"></p-button>
+      </div>
+
+    </div>
+  </div>
+</div>
+}

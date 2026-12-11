@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, ViewEncapsulation } from '@angular/core';
 import { BenefitCategoryDialogComponent } from './benefit-category-dialog/benefit-category-dialog.component';
 import { BreadcrumbService } from '../../../../core/services/breadcrumb.service';
 import { BenefitCategoryService } from '../../../../core/services/protection-packages/benefit.category.service';
@@ -10,6 +10,7 @@ import { NgClass } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { PermissionService } from '../../../../core/services/permission.service';
 
 @Component({
   selector: 'app-benefit-categories',
@@ -31,6 +32,7 @@ export class BenefitCategoriesComponent {
   private customConfirmDialogService = inject(CustomConfirmDialogService);
   private messageServiceToast = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  private permissionService = inject(PermissionService);
 
   // Signals
   readonly categories = signal<BenefitCategory[]>([]);
@@ -41,6 +43,10 @@ export class BenefitCategoriesComponent {
   readonly dialogVisible = signal<boolean>(false);
   readonly dialogMode = signal<'create' | 'edit'>('create');
   readonly selectedCategory = signal<BenefitCategory | null>(null);
+
+  readonly canCreate = computed(() => this.permissionService.hasPermission('BenefitCategory.Create'));
+  readonly canUpdate = computed(() => this.permissionService.hasPermission('BenefitCategory.Update'));
+  readonly canDelete = computed(() => this.permissionService.hasPermission('BenefitCategory.Delete'));
 
   // Breadcrumb
   breadcrumbs = signal<BreadCrumbModel[]>([

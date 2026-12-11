@@ -3,10 +3,12 @@ using Application.Features.Reservations.Dto.Requests;
 using Application.Features.Reservations.Specifications;
 using Application.Services;
 using Domain.Entities.Extras;
+using Domain.Entities.Protection;
 using Domain.Entities.Reservations;
 using Domain.Exceptions;
 using Domain.Repositories;
 using Domain.Repositories.Extras;
+using Domain.Repositories.Protection;
 using Domain.Repositories.Vehicles;
 using FluentValidation;
 using GenericRepository;
@@ -25,6 +27,7 @@ public sealed record CreateReservationCommand(
                         DateTimeOffset PlannedStartDate,
                         DateTimeOffset PlannedEndDate,
                         string? Notes,
+                        Guid? ProtectionPackageId,
                         List<CreateReservationExtraDto> Extras
                     ) : IRequest<Result<Guid>>;
 
@@ -34,6 +37,8 @@ public sealed class CreateReservationCommandValidator : AbstractValidator<Create
   {
     RuleFor(x => x.CustomerId).NotEmpty().WithMessage("Müşteri ID zorunludur!");
     RuleFor(x => x.VehicleId).NotEmpty().WithMessage("Araç ID zorunludur!");
+    RuleFor(x => x.ProtectionPackageId).Must(id => id == null || id != Guid.Empty)
+    .WithMessage("Geçersiz koruma paketi ID!");
     RuleFor(x => x.PickupBranchId).NotEmpty().WithMessage("Alış şubesi zorunludur!");
     RuleFor(x => x.PlannedStartDate).LessThan(x => x.PlannedEndDate).WithMessage("Başlangıç tarihi bitiş tarihinden önce olmalıdır!");
     RuleForEach(x => x.Extras).ChildRules(extra =>
@@ -47,6 +52,7 @@ public sealed class CreateReservationCommandHandler(
                           ICustomerRepository _customerRepo,
                           IVehicleRepository _vehicleRepo,
                           IReservationRepository _reservationRepo,
+                          IProtectionPackageRepository _packageRepo,
                           IExtraRepository _extraRepo,
                           IReservationNumberGenerator _reservationNumberGenerator,
                           IUserRepository _userRepo,
@@ -77,8 +83,33 @@ public sealed class CreateReservationCommandHandler(
       if (conflicts.Any()) throw new DomainValidationException("Araç bu tarih aralığında müsait değil!");
 
       // 4. Extraları Kontrol Et
-      var extraIds = _req.Extras.Select(e => e.ExtraId).ToList();
+      var extraIds = _req.Extras.Select(e => e.ExtraProductId).ToList();
       var extras = await _extraRepo.GetByIdsAsync(extraIds, _token);
+
+      // 4.5 Koruma paketi (varsa)
+      ProtectionPackage? selectedPackage = null;
+      ProtectionPricing? selectedPricing = null;
+
+      if (_req.ProtectionPackageId.HasValue)
+      {
+        selectedPackage = await _packageRepo.GetPackageWithDetailsAsync(_req.ProtectionPackageId.Value, _token);
+
+        if (selectedPackage is null)
+          throw new DomainValidationException("Koruma paketi bulunamadı!");
+
+        if (!selectedPackage.IsActive || selectedPackage.IsDeleted)
+          throw new DomainValidationException("Seçilen koruma paketi aktif değil!");
+
+        selectedPricing = selectedPackage.Pricing
+            .Where(p => p.IsActive && !p.IsDeleted && p.IsDefault)
+            .Where(p => p.ValidityStart <= _req.PlannedStartDate &&
+                        (!p.ValidityEnd.HasValue || p.ValidityEnd.Value >= _req.PlannedStartDate))
+            .OrderByDescending(p => p.ValidityStart)
+            .FirstOrDefault();
+
+        if (selectedPricing is null)
+          throw new DomainValidationException("Seçilen koruma paketi için rezervasyon tarihinde geçerli fiyat bulunamadı!");
+      }
 
       // 5. User ID
       var userId = _userRepo.GetCurrentUserId();
@@ -107,13 +138,13 @@ public sealed class CreateReservationCommandHandler(
       // 8. Extraları Ekle & Stok Düş
       foreach (var item in _req.Extras)
       {
-        var extra = extras.FirstOrDefault(e => e.Id == item.ExtraId);
-        if (extra == null) throw new DomainValidationException($"Ekstra ürün bulunamadı! (ID: {item.ExtraId})");
+        var extra = extras.FirstOrDefault(e => e.Id == item.ExtraProductId);
+        if (extra == null) throw new DomainValidationException($"Ekstra ürün bulunamadı! (ID: {item.ExtraProductId})");
 
         if (!extra.IsInStock()) throw new DomainValidationException($"{extra.Name} stokta yok!");
 
-        var rentalExtra = new RentalExtra(
-            rentalId: reservation.Id,
+        var reservationExtra = new ReservationExtra(
+            reservationId: reservation.Id,
             extraId: extra.Id,
             unitPrice: extra.Price,
             quantity: item.Quantity,
@@ -122,8 +153,14 @@ public sealed class CreateReservationCommandHandler(
             createdBy: userId
         );
 
-        reservation.AddExtra(rentalExtra);
+        reservation.AddExtra(reservationExtra);
         extra.DecreaseStock(item.Quantity);
+      }
+
+      // 8.5 ✅ KORUMA PAKETİNİ EKLE
+      if (selectedPackage is not null && selectedPricing is not null)
+      {
+        reservation.SetProtectionPackage(selectedPackage, selectedPricing);
       }
 
       // 9. Kaydet

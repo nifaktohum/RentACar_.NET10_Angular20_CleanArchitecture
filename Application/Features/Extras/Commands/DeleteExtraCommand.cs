@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Domain.Repositories;
 using Domain.Repositories.Extras;
 using FluentValidation;
@@ -8,6 +9,7 @@ using TS.Result;
 
 namespace Application.Features.Extras.Commands;
 
+[Permission("Extras.Delete")]
 public sealed record DeleteExtraCommand(Guid Id) : IRequest<Result<Unit>>;
 
 public sealed class DeleteExtraCommandValidator : AbstractValidator<DeleteExtraCommand>

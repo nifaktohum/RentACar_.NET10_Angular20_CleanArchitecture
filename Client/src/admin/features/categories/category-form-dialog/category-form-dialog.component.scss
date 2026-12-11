@@ -97,7 +97,6 @@
     padding: 1rem 0.5rem;
     font-family: var(--font-family-main);
     margin: 20px;
-    box-shadow: rgba(0, 0, 0, 0.15) 1.95px 1.95px 2.6px;
 
     @include form-styles;
   }
@@ -113,10 +112,15 @@
   padding: 1rem 1.5rem;
   font-family: var(--font-family-main);
   margin: 20px;
-  box-shadow: rgba(0, 0, 0, 0.15) 1.95px 1.95px 2.6px;
+  box-shadow: rgba(50, 50, 93, 0.25) 0px 2px 5px -1px, rgba(0, 0, 0, 0.3) 0px 1px 3px -1px;
 
   // İçerideki formun daha düzenli durması için:
   @include form-styles;
+
+  .page-header {
+    text-align: center;
+    border: 1px solid var(--admin-border);
+  }
 }
 // 4. İZİN LİSTESİ
 .permission-list-container {
@@ -126,52 +130,3 @@
   // ... scrollbar stillerin ...
 }
 
-// .modern-form-container {
-//   display: flex;
-//   flex-direction: column;
-//   gap: 1.25rem;
-//   padding: 0.25rem 0;
-
-//   .field-container {
-//     display: flex;
-//     flex-direction: column;
-//     gap: 0.3rem;
-
-//     .field-label {
-//       font-weight: 500;
-//       font-size: 0.875rem;
-//       color: var(--text-color-secondary);
-
-//       .required {
-//         color: var(--red-500);
-//         margin-left: 2px;
-//       }
-//     }
-
-//     .field-hint {
-//       font-size: 0.75rem;
-//       color: var(--text-color-secondary);
-//       margin-top: 0.2rem;
-//     }
-
-//     .w-full {
-//       width: 100%;
-//     }
-
-//     textarea {
-//       resize: vertical;
-//       min-height: 60px;
-//     }
-//   }
-
-//   .form-actions {
-//     display: flex;
-//     justify-content: flex-end;
-//     gap: 0.75rem;
-//     margin-top: 0.5rem;
-//     padding-top: 1rem;
-//     border-top: 1px solid var(--surface-border);
-//   }
-// }
-
-// Dialog özel stilleri

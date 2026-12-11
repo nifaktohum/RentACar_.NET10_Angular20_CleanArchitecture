@@ -17,6 +17,7 @@ import { Result } from '../../../../core/models/result.model';
 import { finalize } from 'rxjs';
 import { BlacklistDialogComponent } from './blacklist-dialog/blacklist-dialog.component';
 import { FindeksDialogComponent } from './findeks-dialog/findeks-dialog.component';
+import { PermissionService } from '../../../core/services/permission.service';
 
 @Component({
   selector: 'app-customer-detail',
@@ -41,10 +42,14 @@ import { FindeksDialogComponent } from './findeks-dialog/findeks-dialog.componen
 export class CustomerDetailComponent implements OnInit {
   private customerService = inject(CustomerManagementService);
   private breadcrumbService = inject(BreadcrumbService);
+  private permissionService = inject(PermissionService);
   private messageService = inject(MessageService);
   private confirmDialog = inject(CustomConfirmDialogService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+
+  readonly canUpdateFindeks = computed(() => this.permissionService.hasPermission('Customers.Update'));
+  readonly canManageBlacklist = computed(() => this.permissionService.hasPermission('Customers.Blacklist'));
 
   // ==================== STATE ====================
   customerId = signal<string | null>(null);

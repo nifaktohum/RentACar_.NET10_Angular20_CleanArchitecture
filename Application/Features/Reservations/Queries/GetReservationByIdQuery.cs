@@ -2,6 +2,7 @@ using Application.Behaviors;
 using Application.Features.Reservations.Dto.Responses;
 using Application.Features.Reservations.Specifications;
 using Domain.Entities.Customers;
+using Domain.Entities.Reservations;
 using Domain.Repositories;
 using MediatR;
 using TS.Result;
@@ -71,16 +72,15 @@ public sealed class GetReservationByIdQueryHandler(
         CancelledAt: reservation.CancelledAt,
         CancellationReason: reservation.CancellationReason,
 
+        // ---------- Koruma Paketi -------------
+        ProtectionPackageId: reservation.ProtectionPackageId,
+        ProtectionPackageName: reservation.ProtectionPackage?.Name,
+        ProtectionDailyPrice: reservation.ProtectionDailyPrice,
+        ProtectionDeductibleAmount: reservation.ProtectionDeductibleAmount,
+        ProtectionTotalPrice: reservation.ProtectionTotalPrice,
+
         // ---------- Extralar ----------
-        Extras: reservation.Extras.Select(e => new RentalExtraDto(
-            ExtraId: e.ExtraId,
-            Name: e.Extra?.Name ?? string.Empty, // 🚨 Null koruması
-            UnitPrice: e.UnitPrice,
-            Quantity: e.Quantity,
-            RentalDayCount: e.RentalDayCount,
-            PriceType: e.PriceType.ToString(),
-            TotalPrice: e.TotalPrice
-        )).ToList(),
+        Extras: MapExtras(reservation),
         ExtrasTotalPrice: reservation.ExtrasTotalPrice,
 
         // ---------- Notlar ----------
@@ -103,5 +103,21 @@ public sealed class GetReservationByIdQueryHandler(
     return customer.Type == CustomerType.Individual
         ? $"{customer.FirstName} {customer.LastName}"
         : customer.CompanyName ?? "Kurumsal Müşteri";
+  }
+
+  private static List<ReservationExtraDto> MapExtras(Reservation reservation)
+  {
+    if (reservation.Extras is null || reservation.Extras.Count == 0)
+      return [];
+
+    return reservation.Extras.Select(e => new ReservationExtraDto(
+        ExtraId: e.ExtraId,
+        Name: e.Extra?.Name ?? string.Empty,
+        UnitPrice: e.UnitPrice,
+        Quantity: e.Quantity,
+        RentalDayCount: e.RentalDayCount,
+        PriceType: e.PriceType.ToString(),
+        TotalPrice: e.TotalPrice
+    )).ToList();
   }
 }

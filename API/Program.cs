@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using API.Middlewares;
 using Application;
 using Infrastructure;
@@ -17,7 +19,11 @@ _builder.Services.AddHttpContextAccessor();
 _builder.Services.AddApplication();
 _builder.Services.AddInfrastructure(_builder.Configuration);
 _builder.Services.AddExceptionHandler<API.Exceptions.ExceptionHandler>().AddProblemDetails();
-_builder.Services.AddControllers();
+_builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+      options.JsonSerializerOptions.Converters.Add(new TurkeyDateTimeOffsetConverter());
+    });
 // _builder.Services.AddControllers().AddOData(_opt => { _opt.Select().Filter().Count().Expand().OrderBy().SetMaxTop(100); });
 _builder.Services.AddEndpointsApiExplorer();
 _builder.Services.AddSwaggerGen(c =>
@@ -42,6 +48,9 @@ _builder.Services.AddSwaggerGen(c =>
   c.SwaggerDoc("v1-Customers-Profile", new() { Title = "RentCar Customers-Profile", Version = "v1" });
   c.SwaggerDoc("v1-Customers-Management", new() { Title = "RentCar Customers-Management", Version = "v1" });
   c.SwaggerDoc("v1-Reservations", new() { Title = "RentCar Reservations", Version = "v1" });
+  c.SwaggerDoc("v1-Rentals", new() { Title = "RentCar Rentals", Version = "v1" });
+  c.SwaggerDoc("v1-Dashboards", new() { Title = "RentCar Dashboards", Version = "v1" });
+  c.SwaggerDoc("v1-Inspections", new() { Title = "RentCar Inspections", Version = "v1" });
 
   // Endpoint'leri GroupName'e göre doğru sekmeye dağıtan sihirli kural kanka!
   c.DocInclusionPredicate((docName, apiDesc) =>
@@ -135,6 +144,9 @@ if (app.Environment.IsDevelopment())
     c.SwaggerEndpoint("/swagger/v1-Customers-Profile/swagger.json", "RentCar Customers-Profile");
     c.SwaggerEndpoint("/swagger/v1-Customers-Management/swagger.json", "RentCar Customers-Management");
     c.SwaggerEndpoint("/swagger/v1-Reservations/swagger.json", "RentCar Reservations");
+    c.SwaggerEndpoint("/swagger/v1-Rentals/swagger.json", "RentCar Rentals");
+    c.SwaggerEndpoint("/swagger/v1-Dashboards/swagger.json", "RentCar Dashboards");
+    c.SwaggerEndpoint("/swagger/v1-Inspections/swagger.json", "RentCar Inspections");
 
 
   });
@@ -187,3 +199,37 @@ using (var scope = app.Services.CreateScope())
 
 // 12. MOTORU ÇALIŞTIR
 await app.RunAsync();
+
+
+/*
+  NOT: Bu converter, API'den dönen tüm DateTimeOffset değerlerini 
+  Türkiye saatine (UTC+3) çevirerek serileştirir.
+  
+  Neden? Çünkü .NET varsayılan olarak DateTimeOffset'ları UTC (+00:00) olarak döndürür.
+  Bu da frontend'de ve Postman'de tarihlerin Türkiye saatinden 3 saat geride görünmesine neden olur.
+   
+  Bu converter sayesinde:
+  - API yanıtlarında tarihler "2026-12-03T02:15:37.527+03:00" gibi görünür.
+  - Veritabanındaki (DBeaver) tarihlerle birebir uyumlu olur.
+  - Frontend'de ekstra dönüşüm yapmaya gerek kalmaz.
+  
+  Kullanım: Program.cs'de AddControllers().AddJsonOptions(...) içine eklenir.
+
+*/
+public class TurkeyDateTimeOffsetConverter : JsonConverter<DateTimeOffset>
+{
+  private static readonly TimeZoneInfo TurkeyTimeZone =
+      TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"); // Linux/Mac için
+                                                              // Windows için: "Turkey Standard Time"
+
+  public override DateTimeOffset Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+  {
+    return DateTimeOffset.Parse(reader.GetString()!);
+  }
+
+  public override void Write(Utf8JsonWriter writer, DateTimeOffset value, JsonSerializerOptions options)
+  {
+    var turkeyTime = TimeZoneInfo.ConvertTime(value, TurkeyTimeZone);
+    writer.WriteStringValue(turkeyTime.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz"));
+  }
+}

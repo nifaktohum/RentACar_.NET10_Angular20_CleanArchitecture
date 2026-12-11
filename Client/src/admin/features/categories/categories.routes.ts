@@ -1,13 +1,20 @@
 import { Route } from "@angular/router";
-import { CategoriesComponent } from "./categories.component";
+import { permissionAuthGuard } from '../../../core/guards/permissionAuthGuard.guard';
 
 export const CATEGORIES_ROUTES: Route[] = [
-  { path: '',
+  {
+    path: '',
     loadComponent: () => import('./categories.component').then(m => m.CategoriesComponent),
+    canActivate: [permissionAuthGuard],
+    data: { requiredPermission: 'Categories.Read' }
   },
   {
     path: 'category-create',
-    component: CategoriesComponent, // Aynı component
-    data: { mode: 'page' }           // ÖNEMLİ: Bu veri gönderiliyor mu?
+    loadComponent: () => import('./categories.component').then(m => m.CategoriesComponent),
+    canActivate: [permissionAuthGuard],
+    data: {
+      mode: 'page',
+      requiredPermission: 'Categories.Create'  
+    }
   }
-]
+];

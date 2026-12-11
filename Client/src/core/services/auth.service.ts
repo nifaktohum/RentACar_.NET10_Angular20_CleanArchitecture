@@ -19,16 +19,13 @@ export class AuthService {
   // 🔄 Kullanıcı bilgisini reaktif bir Signal olarak saklıyoruz
   currentUser = signal<TokenPayload | null>(null);
 
-  // 🧠 UI tarafında anlık dinlenebilecek computed selector'lar
-  isAuthenticated = computed(() => {
+  isAuthenticated(): boolean {
     const user = this.currentUser();
     if (!user) return false;
-
     const token = this.getToken();
     if (!token) return false;
-
     return !this.isTokenExpired();
-  });
+  }
 
   // .NET JWT çıktılarında tekil veri diziye girmeyebilir; Array kontrolü eklendi
   userPermissions = computed(() => {

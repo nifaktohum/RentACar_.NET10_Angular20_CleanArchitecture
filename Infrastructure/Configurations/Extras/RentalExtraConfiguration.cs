@@ -1,5 +1,6 @@
 using Domain.Entities.Extras;
 using Domain.Entities.Extras.Enum;
+using Domain.Entities.Rentals;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -20,6 +21,7 @@ public sealed class RentalExtraConfiguration : IEntityTypeConfiguration<RentalEx
         .HasColumnOrder(0);
 
     // ==================== FK ====================
+    // ⭐ RentalId artık ZORUNLU (Guid)
     builder.Property(re => re.RentalId)
         .IsRequired()
         .HasColumnName("RentalId")
@@ -62,10 +64,18 @@ public sealed class RentalExtraConfiguration : IEntityTypeConfiguration<RentalEx
         .HasColumnOrder(7);
 
     // ==================== RELATIONSHIPS ====================
+    // Extra ile ilişki (Extra entity'sinde RentalExtras koleksiyonu var)
     builder.HasOne(re => re.Extra)
         .WithMany(e => e.RentalExtras)
         .HasForeignKey(re => re.ExtraId)
         .OnDelete(DeleteBehavior.Restrict)
+        .IsRequired();
+
+    // Rental ile ilişki (Rental entity'sinde Extras koleksiyonu var)
+    builder.HasOne<Rental>()
+        .WithMany(r => r.Extras)
+        .HasForeignKey(re => re.RentalId)
+        .OnDelete(DeleteBehavior.Cascade)
         .IsRequired();
 
     // ==================== INDEXES ====================
@@ -77,7 +87,7 @@ public sealed class RentalExtraConfiguration : IEntityTypeConfiguration<RentalEx
 
     builder.HasIndex("RentalId", "ExtraId")
         .IsUnique()
-        .HasDatabaseName("IX_RentalExtras_Rental_Extra")  // ✅ bu olmalı
+        .HasDatabaseName("IX_RentalExtras_Rental_Extra")
         .HasFilter("\"IsDeleted\" = false");
   }
 }

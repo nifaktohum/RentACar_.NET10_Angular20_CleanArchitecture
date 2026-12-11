@@ -15,8 +15,6 @@ export class PermissionService {
   private http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/Permissions`;
 
-  // Artık sinyali kendimiz tutmuyoruz, AuthService'den okuyoruz!
-  userPermissions = computed(() => this.authService.userPermissions());
 
   // * =========================================>
   // * Sistemdeki kod tarafında (Assembly) taranmış tüm izinleri getirir.

@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Domain.Repositories;
 using Domain.Repositories.Protection;
 using FluentValidation;
@@ -8,6 +9,7 @@ using TS.Result;
 
 namespace Application.Features.ProtectionPackages._BenefitCategories.Commands;
 
+[Permission("BenefitCategories.Delete")]
 public sealed record DeleteBenefitCategoryCommand(Guid Id) : IRequest<Result<Unit>>;
 
 public sealed class DeleteBenefitCategoryCommandValidator : AbstractValidator<DeleteBenefitCategoryCommand>

@@ -1,9 +1,11 @@
 import { Route } from '@angular/router';
+import { permissionAuthGuard } from '../../../core/guards/permissionAuthGuard.guard';
 
 export const USERS_ROUTES: Route[] = [
   {
-    path: '', // localhost:4200/admin/branches -> Liste Sayfası
-    loadComponent: () => import('./users.component').then(m => m.UsersComponent) // Kendi list component path'in
+    path: '',
+    loadComponent: () => import('./users.component').then(m => m.UsersComponent),
+    canActivate: [permissionAuthGuard],
+    data: { requiredPermission: 'Users.Read' }
   },
-
 ];

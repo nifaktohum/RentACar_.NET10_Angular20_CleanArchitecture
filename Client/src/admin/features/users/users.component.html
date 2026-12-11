@@ -5,8 +5,10 @@
       <h3>Kullanıcı Yönetimi</h3>
       <p>Sistemdeki tüm kullanıcıları listeleyebilir, düzenleyebilir ve yetkilerini yönetebilirsin.</p>
 
+      @if (canCreate()) {
       <p-button (click)="openUserDialog()" icon="ri-user-add-line" pTooltip="Yeni Kullanıcı Ekle" pRipple
         [raised]="true"></p-button>
+      }
       <p-button severity="contrast" icon="ri-refresh-line" pTooltip="Yenile" (click)="loadUsers()"
         [loading]="isLoading()" [raised]="true"></p-button>
     </div>
@@ -64,12 +66,18 @@
             <!-- İşlemler -->
             <td style="text-align: center;">
               <div class="action-buttons">
+                @if (canViewDetail()) {
                 <button pButton icon="ri-shield-user-line" class="p-button-rounded p-button-text btn-permissions"
                   (click)="openUserDetail(user)" pTooltip="Yetkiler"></button>
+                }
+                @if (canUpdate()) {
                 <button pButton icon="ri-edit-line" class="p-button-rounded p-button-text btn-edit"
                   (click)="openEditUserDialog(user)"></button>
+                }
+                @if (canDelete()) {
                 <button pButton icon="ri-delete-bin-line" class="p-button-rounded p-button-text btn-delete"
                   (click)="deleteUser(user.id, user.fullName)"></button>
+                }
               </div>
             </td>
           </tr>

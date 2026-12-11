@@ -1,4 +1,5 @@
 using Domain.Abstractions;
+using Domain.Entities.Reservations.Enum;
 using Domain.Entities.Reservations;
 using Domain.Exceptions;
 

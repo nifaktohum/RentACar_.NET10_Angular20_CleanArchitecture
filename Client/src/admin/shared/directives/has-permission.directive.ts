@@ -1,5 +1,6 @@
 import { Directive, effect, inject, Input, TemplateRef, ViewContainerRef } from '@angular/core';
 import { PermissionService } from '../../core/services/permission.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Directive({
   selector: '[appHasPermissionDirective]'
@@ -7,6 +8,7 @@ import { PermissionService } from '../../core/services/permission.service';
   // herhangi bir sayfada(örneğin araç ekleme sayfası) yetkisi olmayan butonu şu şekilde gizleyebilirsin:
 export class HasPermissionDirective {
   private permissionService = inject(PermissionService);
+  private authService = inject(AuthService);
   private templateRef = inject(TemplateRef<any>);
   private viewContainer = inject(ViewContainerRef);
   private currentPermission: string = '';
@@ -19,7 +21,7 @@ export class HasPermissionDirective {
   constructor() {
     // İzinler değiştiğinde (örn: logout/login) UI'ı güncelle
     effect(() => {
-      this.permissionService.userPermissions();
+      this.authService.userPermissions();
       this.updateView();
     });
   }

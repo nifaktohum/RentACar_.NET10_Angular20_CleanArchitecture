@@ -31,8 +31,6 @@ export class LoginComponent implements OnInit {
   private router = inject(Router)
   private route = inject(ActivatedRoute)
   private messageServiceToast = inject(MessageService);
-
-  private toastShown = false;
   //=======================================>
 
   loginEmail: string = '';
@@ -59,76 +57,81 @@ export class LoginComponent implements OnInit {
   }
 
   login(form: NgForm) {
-    // // 1. 🔥 Kullanıcı direkt butona basarsa, tüm alanları 'touched' yapıyoruz ki 
-    // // yukarıda yazdığımız `validate()` metotları anında çalışıp hataları ekrana bassın!
+    // 1. Tüm alanları touched yap → validation hataları anında görünsün
     form.control.markAllAsTouched();
-    form.control.updateValueAndValidity(); // Formu güncel durumunu kontrol etmeye zorla
+    form.control.updateValueAndValidity();
 
-    // // 🔥 İŞTE SAVUNMA DUVARI: Form geçersizse backend yolculuğunu burada bitir!
+    // 2. Form geçersizse backend'e hiç gitme
     if (form.invalid) {
-      // Sayfadaki ilk hatalı (.ng-invalid sınıfına sahip) input elementini cımbızla çekiyoruz
-      const firstInvalidInput = document.querySelector('.form-control.ng-invalid, input.ng-invalid') as HTMLElement;
+      const firstInvalidInput = document.querySelector(
+        '.form-control.ng-invalid, input.ng-invalid'
+      ) as HTMLElement;
 
       if (firstInvalidInput) {
-        // Sayfayı o hatalı inputun olduğu yere yumuşacık kaydırıyoruz
         firstInvalidInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        // İmleci doğrudan o inputun içine odaklıyoruz ki kullanıcı hatasını anında görebilsin
         firstInvalidInput.focus();
       }
-      return; 
+      return;
     }
-    // 🚀 Form geçerli! Spinner'ı ateşliyoruz
+
+    // 3. Spinner'ı ateşle
     this.loading.set(true);
-    // // 2. Form içindeki değerlerden backend'in beklediği LoginCommand veri paketini (body) hazırlıyoruz
+
+    // 4. Backend'in beklediği LoginCommand paketi
     const credentials = {
-      email: form.value.email, // 🔥 buraya dikkat: HTML input ismin neyse form.value altındaki isim de odur (email ise email yap)
+      email: form.value.email,
       password: form.value.password,
-      rememberMe: this.isRememberMeChecked // // Backend bu bilgiye göre JWT süresini uzatabilir 
+      rememberMe: this.isRememberMeChecked
     };
 
-
-    this.authService.login(credentials, this.isRememberMeChecked).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: (res: Result<LoginResponse>) => {
-        if (res.isSuccessful && res.data) {
-          // this.authService.saveUserSession(res.data, this.isRememberMeChecked); // toast'ın iki kez tetiklenmesini engelledik kontrol et
-          this.messageServiceToast.add({
-            severity: 'success',
-            summary: 'Giriş Başarılı :)',
-            detail: `Hoş geldiniz - ${res.data.fullName}!`
-          });
-          /*
-          if (!this.toastShown) {
-            this.toastShown = true;
+    this.authService.login(credentials, this.isRememberMeChecked)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (res: Result<LoginResponse>) => {
+          if (res.isSuccessful && res.data) {
             this.messageServiceToast.add({
               severity: 'success',
               summary: 'Giriş Başarılı :)',
               detail: `Hoş geldiniz - ${res.data.fullName}!`
             });
-            // 👇 Toast gösterildikten sonra flag'i sıfırla (bir sonraki giriş için)
-            setTimeout(() => { this.toastShown = false; }, 1000);
-          }
-          */
-          this.router.navigateByUrl(this.returnUrl || '/admin/dashboard');
-          return;
-        }
-        this.messageServiceToast.add({
-          severity: 'warn',
-          summary: 'Uyarı',
-          detail: `${res.errorMessages}` || 'Sunucu hatası, lütfen tekrar deneyin.'
-        })
-        // // Sunucudan nesne geldi ama içinden token çıkmadıysa (Güvenlik önlemi)
-        // this.snackbarService.warning('Sunucudan geçersiz veri döndü, lütfen tekrar deneyin.');
 
-      }, error: (err) => {
-        const errorMessage = err?.error?.error?.[0] || err?.error?.message || 'Sunucu hatası, lütfen tekrar deneyin.';
-        this.messageServiceToast.add({
-          severity: 'error',
-          summary: 'Hata',
-          detail: errorMessage
-        })
-        console.log(err.error.error[0]);
-      }
-    });
+            // Open-redirect koruması: sadece uygulama içi path'lere yönlendir
+            const target =
+              this.returnUrl?.startsWith('/') && !this.returnUrl.startsWith('//')
+                ? this.returnUrl
+                : '/admin/dashboard';
+
+            this.router.navigateByUrl(target);
+            return;
+          }
+
+          // errorMessages: string[] | null → güvenli birleştirme
+          const detail =
+            res.errorMessages?.length
+              ? res.errorMessages.join('\n')
+              : 'Sunucu hatası, lütfen tekrar deneyin.';
+
+          this.messageServiceToast.add({
+            severity: 'warn',
+            summary: 'Uyarı',
+            detail
+          });
+        },
+        error: (err) => {
+          // Result<T> şeması → alternatif şemalar → fallback
+          const errorMessage =
+            err?.error?.errorMessages?.[0] ??
+            err?.error?.error?.[0] ??
+            err?.error?.message ??
+            'Sunucu hatası, lütfen tekrar deneyin.';
+
+          this.messageServiceToast.add({
+            severity: 'error',
+            summary: 'Hata',
+            detail: errorMessage
+          });
+        }
+      });
   }
 
   closeResetModal(): void {

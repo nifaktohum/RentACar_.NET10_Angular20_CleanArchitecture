@@ -1,0 +1,143 @@
+<!-- rentals-list.component.html -->
+<div class="rentals-container">
+  <p-card>
+    <!-- Header -->
+    <div class="header-section">
+      <div class="header-left">
+        <h2>Anlık Kiralamalar</h2>
+        <p>Şubeden anlık yapılan araç kiralamalarını yönetin.</p>
+      </div>
+      <div class="header-right">
+        <p-button label="Yeni Kiralama" icon="ri-add-line" [raised]="true" (onClick)="navigateToCreate()"></p-button>
+        <p-button severity="contrast" icon="ri-reset-left-fill" pTooltip="Yenile" tooltipPosition="top"
+          (onClick)="loadRentals()" [loading]="isLoading()"></p-button>
+      </div>
+    </div>
+
+    <!-- Filtreler -->
+    <div class="filter-section">
+      <div class="filter-row">
+        <div class="filter-field">
+          <label>Ara</label>
+          <input pInputText [(ngModel)]="filterSearch" (ngModelChange)="onFilterChange()"
+            placeholder="Kiralama no, müşteri..." class="filter-input" />
+        </div>
+        <div class="filter-field">
+          <label>Durum</label>
+          <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="filterStatus"
+            (ngModelChange)="onFilterChange()" placeholder="Durum Seç" [showClear]="true" class="filter-select">
+          </p-select>
+        </div>
+        <div class="filter-field filter-reset">
+          <p-button icon="ri-filter-off-line" severity="secondary" [raised]="true"
+            (onClick)="onResetFilters()"></p-button>
+        </div>
+        <div class="filter-field filter-count">
+          <label>Toplam</label>
+          <p-button severity="contrast" [raised]="true" class="count-badge">{{ totalCount() }}</p-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tablo -->
+    <div class="table-wrapper">
+      <p-table [value]="rentals()" [lazy]="true" [paginator]="true" [rows]="pageSize()" [totalRecords]="totalCount()"
+        [loading]="isLoading()" [rowsPerPageOptions]="[5, 10, 20, 50]" [tableStyle]="{ width: '100%' }"
+        [sortField]="sortField()" [sortOrder]="sortOrder()" (onSort)="onSort($event)" (onPage)="onPageChange($event)"
+        dataKey="id" currentPageReportTemplate="Toplam {totalRecords} kiralamadan {first} - {last} arası gösteriliyor"
+        showCurrentPageReport="true">
+
+        <ng-template pTemplate="header">
+          <tr>
+            <th class="col-rental-no" pSortableColumn="rentalNumber">
+              Kiralama No <p-sortIcon field="rentalNumber"></p-sortIcon>
+            </th>
+            <th class="col-customer" pSortableColumn="customerFullName">
+              Müşteri <p-sortIcon field="customerFullName"></p-sortIcon>
+            </th>
+            <th class="col-vehicle">Araç</th>
+            <th class="col-dates" pSortableColumn="startDate">
+              Tarih Aralığı <p-sortIcon field="startDate"></p-sortIcon>
+            </th>
+            <th class="col-days">Gün</th>
+            <th class="col-price" pSortableColumn="totalPrice">
+              Toplam Fiyat <p-sortIcon field="totalPrice"></p-sortIcon>
+            </th>
+            <th class="col-status">Durum</th>
+            <th class="col-payment">Ödeme</th>
+            <th class="col-actions">İşlemler</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-rental>
+          <tr>
+            <td class="col-rental-no">
+              <span class="rental-no-badge">{{ rental.rentalNumber }}</span>
+            </td>
+
+            <td class="col-customer">
+              <div class="customer-info">
+                <div class="customer-avatar"><i class="ri-user-line"></i></div>
+                <span class="customer-name">{{ rental.customerFullName }}</span>
+              </div>
+            </td>
+
+            <td class="col-vehicle">
+              <span class="vehicle-info">{{ rental.vehicleInfo }}</span>
+            </td>
+
+            <td class="col-dates">
+              <div class="date-cell">
+                <span class="date-start">{{ rental.startDate | date:'dd MMM yyyy HH:mm' }}</span>
+                <span class="date-divider"><i class="ri-arrow-right-line"></i></span>
+                <span class="date-end">{{ rental.endDate | date:'dd MMM yyyy HH:mm' }}</span>
+              </div>
+            </td>
+
+            <td class="col-days">
+              <span class="days-badge">{{ rental.totalDays }} gün</span>
+            </td>
+
+            <td class="col-price">
+              <span class="price-value">{{ rental.totalPrice | currency:'TRY':'₺':'1.0-2' }}</span>
+            </td>
+
+            <td class="col-status">
+              <p-tag [value]="getStatusLabel(rental.status)" [severity]="getStatusSeverity(rental.status)"></p-tag>
+            </td>
+
+            <td class="col-payment">
+              <div class="payment-status">
+                @if (rental.fullPaymentPaid) {
+                <span class="payment-badge payment-paid">
+                  <i class="ri-checkbox-circle-fill"></i> Ödendi
+                </span>
+                } @else {
+                <span class="payment-badge payment-pending">
+                  <i class="ri-close-circle-fill"></i> Ödenmedi
+                </span>
+                }
+              </div>
+            </td>
+
+            <td class="col-actions">
+              <div class="action-buttons">
+                <button pButton type="button" class="p-button-text p-button-rounded btn-detail" icon="ri-eye-line"
+                  pTooltip="Detay" tooltipPosition="top" (click)="navigateToDetail(rental)">
+                </button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="9" class="empty-table-message">
+              {{ isLoading() ? 'Yükleniyor...' : 'Sistemde kayıtlı kiralama bulunamadı.' }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </p-card>
+</div>

@@ -33,26 +33,23 @@
         </div>
       </div>
       <div class="filter-right">
+        @if (canCreate()) {
         <p-button (click)="openCreateDialog()" icon="ri-add-large-line" pTooltip="Yeni Ekstra Ekle"
-          tooltipPosition="top" [raised]="true" class="p-button-add"></p-button>
+          tooltipPosition="top" [raised]="true" class="p-button-add">
+        </p-button>
+        }
         <p-button severity="contrast" icon="ri-reset-left-fill" pTooltip="Yenile" tooltipPosition="top"
-          (onClick)="refreshData()" [loading]="isLoading()" [raised]="true" class="p-button-reset"></p-button>
+          (onClick)="refreshData()" [loading]="isLoading()" [raised]="true" class="p-button-reset">
+        </p-button>
       </div>
     </div>
 
     <!-- Tablo -->
     <div class="table-wrapper">
-    <p-table
-      [value]="getFilteredExtras()"
-      [paginator]="true"
-      [rows]="10"
-      [totalRecords]="totalCount()"
-      [loading]="isLoading()"
-      [rowsPerPageOptions]="[5, 10, 20, 50]"
-      [tableStyle]="{ width: '100%' }"
-      [sortField]="sortField()"
-      showCurrentPageReport="true"
-      currentPageReportTemplate="Toplam {totalRecords} ekstra hizmetten {first} - {last} arası gösteriliyor">
+      <p-table [value]="getFilteredExtras()" [paginator]="true" [rows]="10" [totalRecords]="totalCount()"
+        [loading]="isLoading()" [rowsPerPageOptions]="[5, 10, 20, 50]" [tableStyle]="{ width: '100%' }"
+        [sortField]="sortField()" showCurrentPageReport="true"
+        currentPageReportTemplate="Toplam {totalRecords} ekstra hizmetten {first} - {last} arası gösteriliyor">
         <!-- Header -->
         <ng-template pTemplate="header">
           <tr>
@@ -86,7 +83,8 @@
                 [rounded]="true"></p-tag>
             </td>
             <td class="extra-price-type">
-              <span class="price-type-badge" [class.daily]="extra.priceType === 'Daily'" [class.rental]="extra.priceType === 'Rental'">
+              <span class="price-type-badge" [class.daily]="extra.priceType === 'Daily'"
+                [class.rental]="extra.priceType === 'Rental'">
                 {{ getPriceTypeLabel(extra.priceType) }}
               </span>
             </td>
@@ -100,18 +98,31 @@
             </td>
             <td class="extra-stock">{{ getStockDisplay(extra.stockLimit) }}</td>
             <td class="extra-status">
+              @if (canToggleStatus()) {
               <span class="status-badge" [class.status-active]="extra.isActive"
                 [class.status-inactive]="!extra.isActive" (click)="toggleStatus(extra)">
                 {{ extra.isActive ? 'Aktif' : 'Pasif' }}
               </span>
+              } @else {
+              <span class="status-badge" [class.status-active]="extra.isActive"
+                [class.status-inactive]="!extra.isActive">
+                {{ extra.isActive ? 'Aktif' : 'Pasif' }}
+              </span>
+              }
             </td>
             <td>
               <div class="action-buttons">
+                 @if (canUpdate()) {
                 <button pButton type="button" class="p-button-text p-button-primary p-button-rounded btn-edit"
-                  icon="ri-edit-line" pTooltip="Düzenle" tooltipPosition="top" (click)="openEditDialog(extra)"></button>
+                  icon="ri-edit-line" pTooltip="Düzenle" tooltipPosition="top" (click)="openEditDialog(extra)">
+                </button>
+                }
+                @if (canDelete()) {
                 <button pButton type="button" class="p-button-text p-button-danger p-button-rounded btn-delete"
                   icon="ri-delete-bin-line" pTooltip="Sil" tooltipPosition="top"
-                  (click)="deleteExtra(extra.id, extra.name)"></button>
+                  (click)="deleteExtra(extra.id, extra.name)">
+                </button>
+                }
               </div>
             </td>
           </tr>
@@ -131,9 +142,5 @@
 </div>
 
 <!-- Dialog -->
-<app-extra-dialog
-  [visible]="dialogVisible()"
-  [editId]="selectedExtraId()"
-  [mode]="dialogMode()"
-  (visibleChange)="dialogVisible.set($event)"
-  (saved)="onDialogSaved()"></app-extra-dialog>
+<app-extra-dialog [visible]="dialogVisible()" [editId]="selectedExtraId()" [mode]="dialogMode()"
+  (visibleChange)="dialogVisible.set($event)" (saved)="onDialogSaved()"></app-extra-dialog>

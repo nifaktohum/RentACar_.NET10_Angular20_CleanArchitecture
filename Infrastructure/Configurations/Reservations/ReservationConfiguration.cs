@@ -104,60 +104,72 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
         .HasColumnName("RemainingAmount")
         .HasColumnOrder(15);
 
-    // ==================== ÖDEME: DEPOZİTO (Katman 2) ====================
+    // ==================== KORUMA PAKETİ (SNAPSHOT) ====================
+    builder.Property(r => r.ProtectionPackageId)
+        .HasColumnName("ProtectionPackageId")
+        .HasColumnOrder(16);
+
+    builder.Property(r => r.ProtectionDailyPrice)
+        .HasPrecision(18, 2)
+        .HasColumnName("ProtectionDailyPrice")
+        .HasColumnOrder(17);
+
+    builder.Property(r => r.ProtectionDeductibleAmount)
+        .HasPrecision(18, 2)
+        .HasColumnName("ProtectionDeductibleAmount")
+        .HasColumnOrder(18);
+
+    builder.Property(r => r.ProtectionTotalPrice)
+        .IsRequired()
+        .HasPrecision(18, 2)
+        .HasDefaultValue(0m)
+        .HasColumnName("ProtectionTotalPrice")
+        .HasColumnOrder(19);
+
+    builder.HasOne(r => r.ProtectionPackage)
+        .WithMany()
+        .HasForeignKey(r => r.ProtectionPackageId)
+        .OnDelete(DeleteBehavior.Restrict)
+        .IsRequired(false);
+
+    // ==================== ÖDEME: DEPOZİTO ====================
     builder.Property(r => r.DepositPaid)
         .IsRequired()
         .HasDefaultValue(false)
         .HasColumnName("DepositPaid")
-        .HasColumnOrder(16);
+        .HasColumnOrder(20);
 
     builder.Property(r => r.DepositPaidAt)
         .HasColumnType("timestamp with time zone")
         .HasColumnName("DepositPaidAt")
-        .HasColumnOrder(17);
+        .HasColumnOrder(21);
 
     builder.Property(r => r.PaymentId)
         .HasMaxLength(100)
         .HasColumnName("PaymentId")
-        .HasColumnOrder(18);
+        .HasColumnOrder(22);
 
-    // Depozito sonrası 24 saatlik kilit
     builder.Property(r => r.DepositLockDeadline)
         .HasColumnType("timestamp with time zone")
         .HasColumnName("DepositLockDeadline")
-        .HasColumnOrder(19);
+        .HasColumnOrder(23);
 
-    // ==================== ÖDEME: TAM ÖDEME (Katman 3) ====================
+    // ==================== ÖDEME: TAM ÖDEME ====================
     builder.Property(r => r.FullPaymentPaid)
         .IsRequired()
         .HasDefaultValue(false)
         .HasColumnName("FullPaymentPaid")
-        .HasColumnOrder(20);
+        .HasColumnOrder(24);
 
     builder.Property(r => r.FullPaymentPaidAt)
         .HasColumnType("timestamp with time zone")
         .HasColumnName("FullPaymentPaidAt")
-        .HasColumnOrder(21);
+        .HasColumnOrder(25);
 
     builder.Property(r => r.FullPaymentId)
         .HasMaxLength(100)
         .HasColumnName("FullPaymentId")
-        .HasColumnOrder(22);
-
-    // ==================== İADE YÖNETİMİ ====================
-    builder.Property(r => r.IsDepositRefunded)
-        .HasColumnName("IsDepositRefunded")
-        .HasColumnOrder(32);
-
-    builder.Property(r => r.RefundedAmount)
-        .HasPrecision(18, 2)
-        .HasColumnName("RefundedAmount")
-        .HasColumnOrder(33);
-
-    builder.Property(r => r.ForfeitedAmount)
-        .HasPrecision(18, 2)
-        .HasColumnName("ForfeitedAmount")
-        .HasColumnOrder(34);
+        .HasColumnOrder(26);
 
     // ==================== DURUM ====================
     builder.Property(r => r.Status)
@@ -165,46 +177,59 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
         .HasConversion<string>()
         .HasComment("PendingPayment, Confirmed, Active, Completed, Expired, Cancelled")
         .HasColumnName("Status")
-        .HasColumnOrder(23);
+        .HasColumnOrder(27);
 
     builder.Property(r => r.PaymentDeadline)
         .IsRequired()
         .HasColumnType("timestamp with time zone")
         .HasColumnName("PaymentDeadline")
-        .HasColumnOrder(24);
-
-    // ❌ PickupDeadline kaldırıldı (entity'den silindi)
+        .HasColumnOrder(28);
 
     builder.Property(r => r.ConfirmedAt)
         .HasColumnType("timestamp with time zone")
         .HasColumnName("ConfirmedAt")
-        .HasColumnOrder(25);
+        .HasColumnOrder(29);
 
     builder.Property(r => r.CompletedAt)
         .HasColumnType("timestamp with time zone")
         .HasColumnName("CompletedAt")
-        .HasColumnOrder(26);
+        .HasColumnOrder(30);
 
     builder.Property(r => r.CancelledAt)
         .HasColumnType("timestamp with time zone")
         .HasColumnName("CancelledAt")
-        .HasColumnOrder(27);
+        .HasColumnOrder(31);
 
     builder.Property(r => r.CancellationReason)
         .HasMaxLength(500)
         .HasColumnName("CancellationReason")
-        .HasColumnOrder(28);
+        .HasColumnOrder(32);
+
+    // ==================== İADE YÖNETİMİ ====================
+    builder.Property(r => r.IsDepositRefunded)
+        .HasColumnName("IsDepositRefunded")
+        .HasColumnOrder(33);
+
+    builder.Property(r => r.RefundedAmount)
+        .HasPrecision(18, 2)
+        .HasColumnName("RefundedAmount")
+        .HasColumnOrder(34);
+
+    builder.Property(r => r.ForfeitedAmount)
+        .HasPrecision(18, 2)
+        .HasColumnName("ForfeitedAmount")
+        .HasColumnOrder(35);
 
     // ==================== NOTLAR ====================
     builder.Property(r => r.Notes)
         .HasMaxLength(1000)
         .HasColumnName("Notes")
-        .HasColumnOrder(29);
+        .HasColumnOrder(36);
 
     builder.Property(r => r.AdminNotes)
         .HasMaxLength(1000)
         .HasColumnName("AdminNotes")
-        .HasColumnOrder(30);
+        .HasColumnOrder(37);
 
     // ==================== RELATIONSHIPS ====================
 
@@ -234,8 +259,17 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
 
     builder.HasMany(r => r.Extras)
         .WithOne()
-        .HasForeignKey(re => re.RentalId)
+        .HasForeignKey(re => re.ReservationId)
         .OnDelete(DeleteBehavior.Cascade);
+
+    // ==================== EKSPERTİZ İLİŞKİSİ ====================
+    builder.HasMany(r => r.Inspections)
+        .WithOne(i => i.Reservation)
+        .HasForeignKey(i => i.ReservationId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    builder.Navigation(r => r.Inspections)
+        .UsePropertyAccessMode(PropertyAccessMode.Field);
 
     // ==================== INDEXES ====================
 
@@ -250,24 +284,22 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
     builder.HasIndex(r => r.Status)
         .HasDatabaseName("IX_Reservations_Status");
 
-    // Katman 1 job: PendingPayment süresi dolanlar
     builder.HasIndex(r => r.PaymentDeadline)
         .HasDatabaseName("IX_Reservations_PaymentDeadline")
         .HasFilter("\"IsDeleted\" = false AND \"Status\" = 'PendingPayment'");
 
-    // Katman 2 job: Depozito sonrası 24 saat dolanlar
     builder.HasIndex(r => r.DepositLockDeadline)
         .HasDatabaseName("IX_Reservations_DepositLockDeadline")
         .HasFilter("\"IsDeleted\" = false AND \"DepositLockDeadline\" IS NOT NULL");
 
-    // ⭐ PickupDeadline index KALDIRILDI
+    builder.HasIndex(r => r.ProtectionPackageId)
+        .HasDatabaseName("IX_Reservations_ProtectionPackageId")
+        .HasFilter("\"IsDeleted\" = false AND \"ProtectionPackageId\" IS NOT NULL");
 
-    // Araç müsaitlik kontrolü (ConflictingReservationsSpecification)
     builder.HasIndex(r => new { r.VehicleId, r.Status, r.PlannedStartDate, r.PlannedEndDate })
         .HasDatabaseName("IX_Reservations_Vehicle_Status_DateRange")
         .HasFilter("\"IsDeleted\" = false");
 
-    // Müşteri rezervasyonları
     builder.HasIndex(r => new { r.CustomerId, r.Status })
         .HasDatabaseName("IX_Reservations_Customer_Status")
         .HasFilter("\"IsDeleted\" = false");

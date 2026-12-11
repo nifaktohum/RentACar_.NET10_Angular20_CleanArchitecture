@@ -22,7 +22,7 @@
                   <i class="ri-calendar-check-line"></i>
                 </div>
                 <div class="stat-details">
-                  <h3 class="stat-value">127</h3>
+                  <h3 class="stat-value">{{ getActiveReservationsCount() }}</h3>
                   <p class="stat-label">Aktif Rezervasyonlar</p>
                   <div class="stat-trend stat-trend-positive">
                     <i class="ri-arrow-up-line"></i>
@@ -39,7 +39,7 @@
                   <i class="ri-car-line"></i>
                 </div>
                 <div class="stat-details">
-                  <h3 class="stat-value">89</h3>
+                  <h3 class="stat-value">{{ getAvailableVehiclesCount() }}</h3>
                   <p class="stat-label">Müsait Araçlar</p>
                   <div class="stat-trend stat-trend-negative">
                     <i class="ri-arrow-down-line"></i>
@@ -56,7 +56,7 @@
                   <i class="ri-money-dollar-circle-line"></i>
                 </div>
                 <div class="stat-details">
-                  <h3 class="stat-value">₺47.830</h3>
+                  <h3 class="stat-value">{{ getTodayRevenue() | currency:'TRY':'₺':'1.0-2' }}</h3>
                   <p class="stat-label">Günlük Gelir</p>
                   <div class="stat-trend stat-trend-positive">
                     <i class="ri-arrow-up-line"></i>
@@ -73,7 +73,7 @@
                   <i class="ri-group-line"></i>
                 </div>
                 <div class="stat-details">
-                  <h3 class="stat-value">1.247</h3>
+                  <h3 class="stat-value">{{ getTodalRevenue() | currency:'TRY':'₺':'1.0-2' }}</h3>
                   <p class="stat-label">Toplam Müşteri</p>
                   <div class="stat-trend stat-trend-positive">
                     <i class="ri-arrow-up-line"></i>

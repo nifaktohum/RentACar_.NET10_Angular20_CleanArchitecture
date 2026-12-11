@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal, TemplateRef, ViewChild, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, TemplateRef, ViewChild, ViewEncapsulation } from '@angular/core';
 import { BreadCrumbModel } from '../../core/models/breadcrumb';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
 import { BranchService } from '../../../core/services/branch.service';
@@ -17,6 +17,7 @@ import { PhoneFormatPipe } from "../../../shared/pipes/phone-format.pipe";
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CustomConfirmDialogService } from '../../shared/services/custom-confirm-dialog.service';
 import { Result } from '../../../core/models/result.model';
+import { PermissionService } from '../../core/services/permission.service';
 
 @Component({
   selector: 'app-branches',
@@ -40,8 +41,9 @@ import { Result } from '../../../core/models/result.model';
 })
 export class BranchesComponent implements OnInit {
 
-  readonly breadCrumbService = inject(BreadcrumbService);
-  readonly branchService = inject(BranchService);
+  private breadCrumbService = inject(BreadcrumbService);
+  private permissionService = inject(PermissionService);
+  private branchService = inject(BranchService);
   private customConfirmDialogService = inject(CustomConfirmDialogService);
   private messageServiceToast = inject(MessageService);
   // Verileri ve Count değerini Signal olarak tutuyoruz. UI anında tepki verecek.
@@ -49,6 +51,11 @@ export class BranchesComponent implements OnInit {
   readonly totalCount = signal<number>(0);
   readonly isLoading = signal<boolean>(false);
   loading: boolean = false;
+
+  // Signal tabanlı izinler — reaktif, anında güncellenir
+  readonly canCreate = computed(() => this.permissionService.hasPermission('Branches.Create'));
+  readonly canUpdate = computed(() => this.permissionService.hasPermission('Branches.Update'));
+  readonly canDelete = computed(() => this.permissionService.hasPermission('Branches.Delete'));
 
 
   breadcrumbs = signal<BreadCrumbModel[]>([
@@ -69,31 +76,6 @@ export class BranchesComponent implements OnInit {
   ngOnInit(): void {
     this.breadCrumbService.reset(this.breadcrumbs());
     this.loadBranches();
-  }
-
-  loadBranchess() {
-    this.isLoading.set(true);
-
-    this.branchService.getBranches().subscribe({
-      next: (response) => {
-        console.log(response);
-        
-        if (response.isSuccessful && response.data) {
-          this.branches.set(response.data.items);
-          this.totalCount.set(response.data.totalCount);
-        }
-        this.isLoading.set(false);
-      }, 
-      error: (err) => {
-        this.messageServiceToast.add({
-          severity: 'error',
-          summary: 'Hata',
-          detail: 'Şubeler yüklenirken bir hata oluştu'
-        })
-        console.error(err?.error?.message || err?.message);        
-        this.isLoading.set(false)
-      }
-    })
   }
 
   // Tablo her sayfa değiştirdiğinde burası tetiklenir

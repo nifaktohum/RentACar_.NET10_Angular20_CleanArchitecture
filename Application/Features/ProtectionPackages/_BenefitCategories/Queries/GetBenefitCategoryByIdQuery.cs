@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.ProtectionPackages._BenefitCategories.Dto;
 using Domain.Repositories;
 using Domain.Repositories.Protection;
@@ -8,6 +9,7 @@ using TS.Result;
 
 namespace Application.Features.ProtectionPackages._BenefitCategories.Queries;
 
+[Permission("BenefitCategories.Read")]
 public sealed record GetBenefitCategoryByIdQuery(Guid Id) : IRequest<Result<BenefitCategoryResponseDto>>;
 
 public sealed class GetBenefitCategoryByIdValidator : AbstractValidator<GetBenefitCategoryByIdQuery>

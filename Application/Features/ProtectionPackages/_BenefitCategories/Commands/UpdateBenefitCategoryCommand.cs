@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.ProtectionPackages._BenefitCategories.Dto;
 using Domain.Repositories;
 using Domain.Repositories.Protection;
@@ -9,6 +10,7 @@ using TS.Result;
 
 namespace Application.Features.ProtectionPackages._BenefitCategories.Commands;
 
+[Permission("BenefitCategories.Update")]
 public sealed record UpdateBenefitCategoryCommand(
                           Guid Id,
                           string Name,

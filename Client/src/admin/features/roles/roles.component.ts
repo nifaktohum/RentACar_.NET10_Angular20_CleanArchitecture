@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { BreadCrumbModel } from '../../core/models/breadcrumb';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
 import { TableModule } from 'primeng/table';
@@ -44,6 +44,15 @@ export class RolesComponent implements OnInit {
   private customConfirmDialogService = inject(CustomConfirmDialogService);
   private permissionService = inject(PermissionService);
 
+  readonly canCreate = computed(() => this.permissionService.hasPermission('Roles.Create'));
+  readonly canUpdate = computed(() => this.permissionService.hasPermission('Roles.Update'));
+  readonly canDelete = computed(() => this.permissionService.hasPermission('Roles.Delete'));
+  readonly canManagePermissions = computed(() => this.permissionService.hasPermission('Permissions.Read'));
+  readonly canTogglePermission = computed(() =>   // Switch'leri değiştirmek için:
+    this.permissionService.hasPermission('Permissions.Activate') ||
+    this.permissionService.hasPermission('Permissions.Deactivate')
+  );
+
   adminId = signal<string>(ADMIN_ROLE_ID);
   roles = signal<RoleModel[]>([]);
   readonly isLoading = signal<boolean>(false);
@@ -63,14 +72,6 @@ export class RolesComponent implements OnInit {
   
   permissions = signal<PermissionModel[]>([]);
   rolePermissions = signal<any[]>([]); // Seçilen rolün izin listesi tutulacak
-  // Computed - otomatik güncellenir
-  computedPermissions = computed(() => {
-    return this.rolePermissions().map(perm => ({
-      ...perm,
-      displayName: `${perm.name} (${perm.isActive ? '✅' : '❌'})`
-    }));
-  });
-
 
   breadcrumbs = signal<BreadCrumbModel[]>([
     {
@@ -183,10 +184,8 @@ export class RolesComponent implements OnInit {
       });
 
     }
-
     // Ekleme ===> 
-    if (!this.newRole.id) {
-      
+    else {      
       const createData: CreateRoleModel = {
         name: this.newRole.name,
         description: this.newRole.description

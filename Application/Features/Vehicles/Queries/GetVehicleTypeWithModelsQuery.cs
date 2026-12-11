@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.VehicleModels.Dto;
 using Application.Features.Vehicles.Specifications;
 using Domain.Repositories.Vehicles;
@@ -8,6 +9,7 @@ using TS.Result;
 
 namespace Application.Features.Vehicles.Queries;
 
+[Permission("Vehicles.Read")]
 public sealed record GetVehicleTypeWithModelsQuery : IRequest<Result<List<VehicleTypeWithModelsDto>>>;
 
 public sealed class GetVehicleTypeWithModelsQueryHandler(

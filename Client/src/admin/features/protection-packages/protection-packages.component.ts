@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, OnInit, output, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, OnInit, output, signal, ViewEncapsulation } from '@angular/core';
 import { BreadCrumbModel } from '../../core/models/breadcrumb';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
 import { ProtectionPackage } from '../../core/models/protection-package/protection-package.model';
@@ -10,6 +10,7 @@ import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { PackageDialogComponent } from './package-dialog/package-dialog.component';
+import { PermissionService } from '../../core/services/permission.service';
 
 @Component({
   selector: 'app-protection-packages',
@@ -31,7 +32,8 @@ export class ProtectionPackagesComponent implements OnInit {
   private protectionPackageService = inject(ProtectionPackageService);
   private customConfirmDialogService = inject(CustomConfirmDialogService);
   private messageServiceToast = inject(MessageService);
-  private confirmationService = inject(ConfirmationService);
+  private permissionService = inject(PermissionService);
+
 
   // Signals
   readonly packages = signal<ProtectionPackage[]>([]);
@@ -42,6 +44,12 @@ export class ProtectionPackagesComponent implements OnInit {
   readonly dialogVisible = signal<boolean>(false);
   readonly dialogMode = signal<'create' | 'edit'>('create');
   readonly selectedPackage = signal<ProtectionPackage | null>(null);
+
+  // ✅ İZİNLER (İsimleri backend'deki Command klasörlerine göre ayarladım)
+  readonly canCreate = computed(() => this.permissionService.hasPermission('ProtectionPackage.Create'));
+  readonly canUpdate = computed(() => this.permissionService.hasPermission('ProtectionPackage.Update'));
+  readonly canDelete = computed(() => this.permissionService.hasPermission('ProtectionPackage.Delete'));
+  readonly canToggleStatus = computed(() => this.permissionService.hasPermission('ProtectionPackage.Update'));
 
 
   // Breadcrumb
@@ -110,17 +118,25 @@ export class ProtectionPackagesComponent implements OnInit {
       name,
       () => {
         this.protectionPackageService.delete(id).subscribe({
-          next: () => {
+          next: (response) => {
+            if (response.isSuccessful) {
+              this.messageServiceToast.add({
+                severity: 'success',
+                summary: 'Silme başarılı',
+                detail: `"${name}" paketi silindi.`,
+                life: 3000
+              });
+              this.loadPackages();
+              return; // ✅ BUG FIX
+            }
             this.messageServiceToast.add({
-              severity: 'success',
-              summary: 'Silme başarılı',
-              detail: `"${name}" paketi silindi.`,
+              severity: 'error',
+              summary: 'Hata',
+              detail: response.errorMessages?.[0] || 'Paket silinemedi.',
               life: 3000
             });
-            this.loadPackages();
           },
           error: (err) => {
-            console.error('Silme işlemi esnasında hata oluştu:', err);
             this.messageServiceToast.add({
               severity: 'error',
               summary: 'Hata',
@@ -142,10 +158,8 @@ export class ProtectionPackagesComponent implements OnInit {
   }
 
   // * Paketi aktif/pasif yapar
-  // ✅ Durum değişikliği (Aktif/Pasif)
   toggleStatus(pkg: ProtectionPackage): void {
     const newStatus = !pkg.isActive;
-
     this.customConfirmDialogService.showStatusChangeConfirm(
       pkg.name,
       newStatus,
@@ -160,7 +174,14 @@ export class ProtectionPackagesComponent implements OnInit {
                 life: 3000
               });
               this.loadPackages();
+              return; // ✅ BUG FIX
             }
+            this.messageServiceToast.add({
+              severity: 'error',
+              summary: 'Hata',
+              detail: response.errorMessages?.[0] || 'Durum değiştirilemedi.',
+              life: 3000
+            });
           },
           error: (err) => {
             this.messageServiceToast.add({

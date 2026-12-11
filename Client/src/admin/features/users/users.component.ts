@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { UserModel } from '../../core/models/user.model';
@@ -23,6 +23,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { UserDetail } from '../../core/models/detailUser.model';
 import { CardModule } from 'primeng/card';
+import { PermissionService } from '../../core/services/permission.service';
 
 @Component({
   selector: 'app-users',
@@ -42,12 +43,18 @@ import { CardModule } from 'primeng/card';
 })
 export class UsersComponent implements OnInit {
   private breadcrumbService = inject(BreadcrumbService);
+  private permissionService = inject(PermissionService);
   private userService = inject(UserService);
   private branchService = inject(BranchService);
   private roleService = inject(RoleService);
-  private messageService = inject(MessageService);
+  private messageServiceToast = inject(MessageService);
   private confirmDialog = inject(CustomConfirmDialogService);
   readonly authService = inject(AuthService);
+
+  readonly canCreate = computed(() => this.permissionService.hasPermission('Users.Create'));
+  readonly canUpdate = computed(() => this.permissionService.hasPermission('Users.Update'));
+  readonly canDelete = computed(() => this.permissionService.hasPermission('Users.Delete'));
+  readonly canViewDetail = computed(() => this.permissionService.hasPermission('Users.Read'));
 
   users = signal<UserModel[]>([]);
   branches = signal<BranchModel[]>([]);
@@ -98,7 +105,7 @@ export class UsersComponent implements OnInit {
           this.isLoading.set(false)
           return;
         }
-        this.messageService.add({
+        this.messageServiceToast.add({
           severity: 'error',
           summary: 'Hata',
           detail: `${res.errorMessages}` || 'Kullanıcılar yüklenirken hata oluştu.'
@@ -107,7 +114,7 @@ export class UsersComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        this.messageService.add({
+        this.messageServiceToast.add({
           severity: 'error',
           summary: 'Hata',
           detail: `${err.error.message}` || 'Sistem taradından bir hata oluştu!'
@@ -145,6 +152,7 @@ export class UsersComponent implements OnInit {
   openUserDialog() {
     this.dialogTitle.set('Yeni Kullanıcı');
     this.userForm = {
+      id: '',
       firstName: '',
       lastName: '',
       email: '',
@@ -195,7 +203,7 @@ export class UsersComponent implements OnInit {
 
   saveUser() {
     if (!this.userForm.firstName || !this.userForm.lastName || !this.userForm.email) {
-      this.messageService.add({
+      this.messageServiceToast.add({
         severity: 'warn',
         summary: 'Uyarı',
         detail: 'Ad, Soyad ve Email zorunludur!'
@@ -222,7 +230,7 @@ export class UsersComponent implements OnInit {
         next: (res) => {
           console.log(updateData)
           if (res.isSuccessful) {
-            this.messageService.add({
+            this.messageServiceToast.add({
               severity: 'success',
               summary: 'Başarılı',
               detail: 'Kullanıcı başarıyla güncellendi.'
@@ -230,7 +238,7 @@ export class UsersComponent implements OnInit {
             this.closeUserDialog();
             this.loadUsers();
           } else {
-            this.messageService.add({
+            this.messageServiceToast.add({
               severity: 'error',
               summary: 'Hata',
               detail: 'Kullanıcı güncellenemedi.'
@@ -239,7 +247,7 @@ export class UsersComponent implements OnInit {
           this.isLoading.set(false);
         },
         error: (err) => {
-          this.messageService.add({
+          this.messageServiceToast.add({
             severity: 'error',
             summary: 'Hata',
             detail: err.error?.detail || 'Sistem hatası oluştu.'
@@ -263,7 +271,7 @@ export class UsersComponent implements OnInit {
       this.userService.createUser(createData).subscribe({
         next: (res) => {
           if (res.isSuccessful) {
-            this.messageService.add({
+            this.messageServiceToast.add({
               severity: 'success',
               summary: 'Başarılı',
               detail: 'Kullanıcı başarıyla oluşturuldu.'
@@ -271,7 +279,7 @@ export class UsersComponent implements OnInit {
             this.closeUserDialog();
             this.loadUsers();
           } else {
-            this.messageService.add({
+            this.messageServiceToast.add({
               severity: 'error',
               summary: 'Hata',
               detail: 'Kullanıcı oluşturulamadı.'
@@ -280,7 +288,7 @@ export class UsersComponent implements OnInit {
           this.isLoading.set(false);
         },
         error: (err) => {
-          this.messageService.add({
+          this.messageServiceToast.add({
             severity: 'error',
             summary: 'Hata',
             detail: err.error?.detail || 'Sistem hatası oluştu.'
@@ -293,19 +301,21 @@ export class UsersComponent implements OnInit {
 
   deleteUser(id: string, name: string) {
     this.isLoading.set(true);
-    this.confirmDialog.showDeleteConfirm(name, () => {
+    this.confirmDialog.showDeleteConfirm(name,
+      () => {
       this.userService.deleteUser(id).subscribe({
         next: (res) => {
           if (res.isSuccessful) {
-            this.messageService.add({
+            this.messageServiceToast.add({
               severity: 'success',
               summary: 'Başarılı',
               detail: `'${name}' kullanıcısı silindi.`,
             });
             this.loadUsers();
-            this.isLoading.set(false)
+            this.isLoading.set(false);
+            return;
           }
-          this.messageService.add({
+          this.messageServiceToast.add({
             severity: 'error',
             summary: 'Hata',
             detail: `${res.errorMessages}` || 'Kullanıcı silinemedi.'
@@ -314,7 +324,7 @@ export class UsersComponent implements OnInit {
 
         },
         error: (err) => {
-          this.messageService.add({
+          this.messageServiceToast.add({
             severity: 'error',
             summary: 'Hata',
             detail: `${err.error.errorMessages}` || 'Kullanıcı silinirken hata oluştu!'
@@ -323,7 +333,17 @@ export class UsersComponent implements OnInit {
           console.error(err);
         }
       });
-    });
+      }, 
+      () => {
+        this.messageServiceToast.add({
+          severity: 'info',
+          summary: 'İptal Edildi',
+          detail: `Silme işlemi iptal edildi: ${name}`,
+          life: 3000
+        });
+      }
+    
+    );
   }
 
   // ✅ KULLANICI DETAYINI API'DEN ÇEK!
@@ -336,7 +356,7 @@ export class UsersComponent implements OnInit {
           this.selectedUser.set(res.data);
           this.isDetailDialogVisible = true;
         } else {
-          this.messageService.add({
+          this.messageServiceToast.add({
             severity: 'error',
             summary: 'Hata',
             detail: res.errorMessages?.[0] || 'Kullanıcı detayı yüklenemedi.'
@@ -345,7 +365,7 @@ export class UsersComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        this.messageService.add({
+        this.messageServiceToast.add({
           severity: 'error',
           summary: 'Hata',
           detail: err.error?.message || 'Sistem hatası oluştu!'

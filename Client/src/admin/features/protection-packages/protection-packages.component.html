@@ -6,9 +6,11 @@
     <div class="p-button-list">
       <h2>Koruma Paketleri</h2>
       <p>Araç koruma paketlerini listeleyebilir, ekleyebilir, düzenleyebilir ve yönetebilirsin.</p>
-      <p-button (click)="openCreateDialog()" class="p-button-add" icon="ri-add-large-line"
-        pTooltip="Yeni Paket Ekle" tooltipPosition="top" pRipple [raised]="true">
+      @if (canCreate()) {
+      <p-button (click)="openCreateDialog()" class="p-button-add" icon="ri-add-large-line" pTooltip="Yeni Paket Ekle"
+        tooltipPosition="top" pRipple [raised]="true">
       </p-button>
+      }
       <p-button class="p-button-menu" severity="info" icon="ri-menu-line" [raised]="true" pRipple>
       </p-button>
       <p-button class="p-button-reset" severity="contrast" icon="ri-reset-left-fill" pTooltip="Yenile"
@@ -79,21 +81,31 @@
               }
             </td>
             <td class="package-status">
+              @if (canToggleStatus()) {
               <span class="status-badge" [class.status-active]="pkg.isActive" [class.status-inactive]="!pkg.isActive"
                 (click)="toggleStatus(pkg)">
                 {{ pkg.isActive ? 'Aktif' : 'Pasif' }}
               </span>
+              } @else {
+              <span class="status-badge" [class.status-active]="pkg.isActive" [class.status-inactive]="!pkg.isActive">
+                {{ pkg.isActive ? 'Aktif' : 'Pasif' }}
+              </span>
+              }
             </td>
-            <td >
+            <td>
               <div class="action-buttons">
+                @if (canUpdate()) {
                 <button pButton (click)="openEditDialog(pkg)" type="button"
-                  class="p-button-text p-button-primary p-button-rounded btn-edit" icon="ri-edit-line" pTooltip="Düzenle"
-                  tooltipPosition="top">
+                  class="p-button-text p-button-primary p-button-rounded btn-edit" icon="ri-edit-line"
+                  pTooltip="Düzenle" tooltipPosition="top">
                 </button>
+                }
+                @if (canDelete()) {
                 <button pButton type="button" class="p-button-text p-button-danger p-button-rounded btn-delete"
                   icon="ri-delete-bin-line" pTooltip="Sil" tooltipPosition="top"
                   (click)="deletePackage(pkg.id, pkg.name)">
                 </button>
+                }
               </div>
             </td>
           </tr>
@@ -116,10 +128,6 @@
 
 <!-- parent.component.html -->
 
-<app-package-dialog 
-  [visible]="dialogVisible()"
-  [editData]="selectedPackage()"
-  [mode]="dialogMode()"
-  (visibleChange)="dialogVisible.set($event)"
-  (saved)="loadPackages()">
-></app-package-dialog>
+<app-package-dialog [visible]="dialogVisible()" [editData]="selectedPackage()" [mode]="dialogMode()"
+  (visibleChange)="dialogVisible.set($event)" (saved)="loadPackages()">
+  ></app-package-dialog>

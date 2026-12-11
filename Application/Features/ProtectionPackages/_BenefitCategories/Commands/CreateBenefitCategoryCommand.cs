@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Features.ProtectionPackages._BenefitCategories.Dto;
 using Domain.Entities.Protection;
 using Domain.Repositories;
@@ -10,6 +11,7 @@ using TS.Result;
 
 namespace Application.Features.ProtectionPackages._BenefitCategories.Commands;
 
+[Permission("BenefitCategories.Create")]
 public sealed record CreateBenefitCategoryCommand(
     string Name,
     string Slug,

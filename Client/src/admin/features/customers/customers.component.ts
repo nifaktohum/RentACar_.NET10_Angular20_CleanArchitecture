@@ -22,6 +22,7 @@ import { Result } from '../../../core/models/result.model';
 import { NgClass } from '@angular/common';
 import { CustomerStateService } from '../../core/services/customers/customer-state.service';
 import { CustomerType } from '../../../shared/enums/customer-type';
+import { PermissionService } from '../../core/services/permission.service';
 
 @Component({
   selector: 'app-customers',
@@ -50,7 +51,7 @@ export class CustomersComponent implements OnInit {
   private breadcrumbService = inject(BreadcrumbService);
   private messageService = inject(MessageService);
   private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
+  private permissionService = inject(PermissionService);
 
   // ==================== SIGNALS ====================
   customers = signal<CustomerListDto[]>([]);
@@ -74,6 +75,12 @@ export class CustomersComponent implements OnInit {
   // ==================== COMPUTED ====================
   // ⭐ hasActiveFilters artık state service'ten
   readonly hasActiveFilters = this.stateService.hasActiveFilters;
+
+
+  readonly canViewDetail = computed(() => this.permissionService.hasPermission('Customers.Read'));
+  readonly canManageBlacklist = computed(() => this.permissionService.hasPermission('Customers.Blacklist'));
+  readonly canUpdateFindeks = computed(() => this.permissionService.hasPermission('Customers.Update'));
+
 
   // ⭐ Sort — template'te select box için computed
   readonly selectedSortOption = computed(() => {
@@ -231,7 +238,7 @@ export class CustomersComponent implements OnInit {
   }
 
   getTypeLabel(type: string): string {
-    return type === 'Corporate' ? 'Kurumsal' : 'Bireysel';
+    return type === CustomerType.Corporate ? 'Kurumsal' : 'Bireysel';
   }
 
   getTypeSeverity(type: string): 'info' | 'success' | 'warn' | 'danger' | 'secondary' | 'contrast' {

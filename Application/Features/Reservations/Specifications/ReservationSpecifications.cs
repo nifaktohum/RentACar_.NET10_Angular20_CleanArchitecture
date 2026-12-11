@@ -3,6 +3,7 @@ using Application.Common.Helpers.Filters;
 using Application.Common.Helpers.Sorting;
 using Application.Specifications;
 using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Enum;
 using Domain.Specifications;
 
 namespace Application.Features.Reservations.Specifications;
@@ -20,9 +21,14 @@ public sealed class ReservationByIdWithDetailsSpecification : BaseSpecification<
     AddInclude(r => r.Vehicle.VehicleModel);
     AddInclude(r => r.PickupBranch);
     AddInclude(r => r.ReturnBranch!);
+    AddInclude(r => r.ProtectionPackage!);
     AddInclude(r => r.Extras);
-    // AddInclude(r => r.Extras.Select(e => e.Extra));
     AddInclude("Extras.Extra");
+
+    // ✅ EKSPERTİZ EKLEMELERİ
+    AddInclude(r => r.Inspections);
+    AddInclude("Inspections.Damages");
+    AddInclude("Inspections.Photos");
   }
 }
 
@@ -45,12 +51,16 @@ public sealed class GetAllReservationsSpecification : BaseSpecification<Reservat
     AddInclude(r => r.Vehicle);
     AddInclude(r => r.Vehicle.VehicleModel);
     AddInclude(r => r.PickupBranch);
+    AddInclude(r => r.ProtectionPackage!);
+    // ✅ İSTEĞE BAĞLI: Liste için
+    AddInclude(r => r.Inspections);
+    AddInclude("Inspections.Damages");
+    AddInclude("Inspections.Photos");
 
     this.ApplyReservationSorting(specParams?.Sort);
     this.ApplyPaging(specParams ?? new ReservationSpecParams());
   }
 }
-
 // Müşterinin rezervasyonları
 public sealed class ReservationsByCustomerSpecification : BaseSpecification<Reservation>
 {
@@ -60,6 +70,7 @@ public sealed class ReservationsByCustomerSpecification : BaseSpecification<Rese
     AddInclude(r => r.Vehicle);
     AddInclude(r => r.Vehicle.VehicleModel);
     AddInclude(r => r.PickupBranch);
+    AddInclude(r => r.ProtectionPackage!);
 
     this.ApplyReservationSorting(specParams?.Sort ?? "latest");
     this.ApplyPaging(specParams ?? new ReservationSpecParams());

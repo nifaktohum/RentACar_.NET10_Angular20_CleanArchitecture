@@ -21,6 +21,7 @@ import { VehicleTypeService } from '../../core/services/vehicle-type.service';
 import { VehicleStateService } from '../../core/services/state-services/vehicle-state.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VehicleImage } from '../../core/models/vehicle/vehicle-image.model';
+import { PermissionService } from '../../core/services/permission.service';
 
 @Component({
   selector: 'app-vehicles',
@@ -43,12 +44,12 @@ export class VehiclesComponent implements OnInit {
   public vehicleService = inject(VehicleService);
   private vehicleTypeService = inject(VehicleTypeService);
   private vehicleStateService = inject(VehicleStateService);
-  private vehicleImageService = inject(VehicleImageService);
+  private permissionService = inject(PermissionService);
   private messageService = inject(MessageService);
   private customConfirmDialogService = inject(CustomConfirmDialogService);
   private breadcrumbService = inject(BreadcrumbService);
   private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
+
 
   // ==================== SIGNALS ====================
   readonly vehicles = signal<Vehicle[]>([]);
@@ -70,8 +71,6 @@ export class VehiclesComponent implements OnInit {
   readonly vehicleModelsDistinct = signal<string[]>([]);
   readonly vehicleTypesDistinct = signal<string[]>([]);
 
-
-
   // Sıralama
   readonly sortField = this.vehicleStateService.sortField;
   readonly sortOrder = this.vehicleStateService.sortOrder;
@@ -79,6 +78,12 @@ export class VehiclesComponent implements OnInit {
   // Sayfalama
   readonly pageIndex = this.vehicleStateService.pageIndex;
   readonly pageSize = this.vehicleStateService.pageSize;
+
+  readonly canCreate = computed(() => this.permissionService.hasPermission('Vehicle.Create'));
+  readonly canUpdate = computed(() => this.permissionService.hasPermission('Vehicle.Update'));
+  readonly canDelete = computed(() => this.permissionService.hasPermission('Vehicle.Delete'));
+  readonly canToggleStatus = computed(() => this.permissionService.hasPermission('Vehicle.Update'));
+
 
   // Breadcrumb
   readonly breadcrumbs = signal<BreadCrumbModel[]>([
@@ -229,7 +234,14 @@ export class VehiclesComponent implements OnInit {
                 life: 3000
               });
               this.loadVehicles();
+              return;
             }
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Hata',
+              detail: `${response.errorMessages}` || 'Araç silinemedi.'
+            });
+            this.isLoading.set(false)
           },
           error: (err) => {
             this.messageService.add({

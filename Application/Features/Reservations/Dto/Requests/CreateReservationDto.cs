@@ -8,5 +8,6 @@ public sealed record CreateReservationDto(
                           DateTimeOffset PlannedStartDate,    // Kiralamanın planlanan başlangıç tarihi ve saat bilgisi (Timezone destekli)
                           DateTimeOffset PlannedEndDate,      // Kiralamanın planlanan bitiş tarihi ve saat bilgisi (Timezone destekli)
                           string? Notes,                      // Müşterinin eklemek istediği özel notlar veya talepler (Opsiyonel)
+                          Guid? ProtectionPackageId,
                           List<CreateReservationExtraDto> Extras  // Kiralama ile birlikte seçilen ekstra hizmetlerin (bebek koltuğu, sigorta vb.) listesi
                       );

@@ -58,8 +58,15 @@ public sealed record ReservationDetailDto(
     DateTimeOffset? CancelledAt,
     string? CancellationReason,
 
+    // Koruma paketi
+    Guid? ProtectionPackageId,
+    string? ProtectionPackageName,
+    decimal? ProtectionDailyPrice,
+    decimal? ProtectionDeductibleAmount,
+    decimal ProtectionTotalPrice,
+
     // Extralar
-    List<RentalExtraDto> Extras,
+    List<ReservationExtraDto> Extras,
     decimal ExtrasTotalPrice,
 
     // Notlar

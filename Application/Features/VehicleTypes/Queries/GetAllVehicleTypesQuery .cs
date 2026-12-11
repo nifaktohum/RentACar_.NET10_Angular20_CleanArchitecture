@@ -1,3 +1,4 @@
+using Application.Behaviors;
 using Application.Common.Models;
 using Application.Features.Vehicles.Dto;
 using Application.Features.Vehicles.Specifications;
@@ -12,6 +13,7 @@ namespace Application.Features.VehicleTypes.Queries;
 
 public sealed record GetAllVehicleTypesQuery : VehicleSpecParams, IRequest<Result<PagedResponse<VehicleTypeDto>>>;
 
+[Permission("VehicleTypes.Read")]
 public sealed class GetAllVehicleTypesQueryHandler(
     IVehicleTypeRepository _vehicleTypeRepo,
     ILogger<GetAllVehicleTypesQuery> _logger
