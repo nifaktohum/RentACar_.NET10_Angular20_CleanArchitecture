@@ -1,14 +1,21 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
-import { CustomerAuthService } from '../../../core/services/customers/customer-auth.service';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
+import { FormsModule, NgForm } from '@angular/forms';
 import { MessageService } from 'primeng/api';
+import { finalize } from 'rxjs';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+
+/// --------- SERVİSLER -----------
+import { CustomerAuthService } from '../../../core/services/customers/customer-auth.service';
+
+/// --------- MODELLER -----------
 import { CustomerLoginResponse } from '../../../core/models/customer-auth.model';
 import { Result } from '../../../core/models/result.model';
-import { finalize } from 'rxjs';
-import { FormsModule, NgForm } from '@angular/forms';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+
+/// --------- YARDIMCILAR -----------
 import { TogglePasswordDirective } from '../../../shared/directives/toggle-password.directive';
 import { EmailValidationDirective } from '../../../shared/directives/email-validatio.directive';
+import { showErrorIfNoBackendMessage } from '../../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-login',
@@ -24,39 +31,41 @@ import { EmailValidationDirective } from '../../../shared/directives/email-valid
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.Emulated
 })
-export class LoginComponent implements OnInit{
+export class LoginComponent implements OnInit {
+
+  /// --------- BAĞIMLILIKLAR -----------
   private customerAuthService = inject(CustomerAuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
 
-  // ==================== STATE ====================
+  /// --------- STATE -----------
   loginEmail: string = '';
   isRememberMeChecked: boolean = false;
   loading = signal<boolean>(false);
-
   returnUrl: string = '/';
 
-
-
+  /// --------- YAŞAM DÖNGÜSÜ -----------
   ngOnInit(): void {
-    // Remember me — kayıtlı email
+    // Remember me → kayıtlı email
     const savedEmail = localStorage.getItem('customer_rememberedEmail');
     if (savedEmail) {
       this.loginEmail = savedEmail;
       this.isRememberMeChecked = true;
     }
 
-    // returnUrl
+    // returnUrl → query param
     const url = this.route.snapshot.queryParams['returnUrl'];
     if (url) this.returnUrl = url;
   }
 
-  // ==================== LOGIN ====================
+  /// --------- GİRİŞ İŞLEMİ -----------
   login(form: NgForm): void {
+    // 1. Tüm alanları touched yap
     form.control.markAllAsTouched();
     form.control.updateValueAndValidity();
 
+    // 2. Form geçersizse backend'e gitme
     if (form.invalid) {
       const firstInvalidInput = document.querySelector(
         '.form-control.ng-invalid, input.ng-invalid'
@@ -69,8 +78,10 @@ export class LoginComponent implements OnInit{
       return;
     }
 
+    // 3. Spinner
     this.loading.set(true);
 
+    // 4. Credentials
     const credentials = {
       email: form.value.email,
       password: form.value.password,
@@ -81,6 +92,7 @@ export class LoginComponent implements OnInit{
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (res: Result<CustomerLoginResponse>) => {
+          // İş mantığı hatası (HTTP 200 içinde Result.Failure)
           if (!res.isSuccessful || !res.data) {
             this.messageService.add({
               severity: 'warn',
@@ -97,7 +109,7 @@ export class LoginComponent implements OnInit{
             localStorage.removeItem('customer_rememberedEmail');
           }
 
-          // ⭐ KARA LİSTE UYARISI
+          // Kara liste uyarısı
           if (res.data.isBlacklisted) {
             this.messageService.add({
               severity: 'warn',
@@ -117,15 +129,10 @@ export class LoginComponent implements OnInit{
           this.router.navigateByUrl(this.returnUrl);
         },
         error: (err) => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Hata',
-            detail: err?.error?.errorMessages?.[0]
-              || err?.error?.message
-              || 'Sunucu hatası, lütfen tekrar deneyin.'
-          });
+          // ✅ Backend mesajı varsa interceptor göstermiştir → tekrar gösterme.
+          // Backend mesajı yoksa fallback göster.
+          showErrorIfNoBackendMessage(this.messageService, err);
         }
       });
   }
 }
-

@@ -1,3 +1,4 @@
+using Application.Features.Reservations.Dto;
 using Application.Features.Reservations.Dto.Requests;
 using Application.Features.Reservations.Dto.Responses;
 using Application.Features.Reservations.Specifications;
@@ -17,13 +18,13 @@ using GenericRepository;
 namespace Infrastructure.Services;
 
 public sealed class ReservationService(
-                      ICustomerRepository _customerRepo,
-                      IVehicleRepository _vehicleRepo,
-                      IReservationRepository _reservationRepo,
-                      IExtraRepository _extraRepo,
-                      IReservationNumberGenerator _reservationNumberGenerator,
-                      IUnitOfWork _unit
-                    ) : IReservationService
+    ICustomerRepository _customerRepo,
+    IVehicleRepository _vehicleRepo,
+    IReservationRepository _reservationRepo,
+    IExtraRepository _extraRepo,
+    IReservationNumberGenerator _reservationNumberGenerator,
+    IUnitOfWork _unit
+) : IReservationService
 {
   // ==================== ACTIVATE ====================
   public async Task ActivateAsync(Guid id, ActivateReservationDto dto, Guid userId, CancellationToken cancellationToken = default)
@@ -33,14 +34,13 @@ public sealed class ReservationService(
 
     if (reservation == null) throw new DomainValidationException("Rezervasyon bulunamadı!");
 
-    // Domain metodu (İçeride FullPaymentPaid kontrolü var)
-    reservation.MarkAsActive(dto.ActualPickupAt, userId);
+    var nowUtc = DateTimeOffset.UtcNow;
+    reservation.MarkAsActive(dto.ActualPickupAt, userId, utcNow: nowUtc);
 
-    // ⭐ Araç fiziken kirada (Stok düşümü burada gerçekleşir)
     var vehicle = await _vehicleRepo.GetByIdAsync(reservation.VehicleId, cancellationToken);
     if (vehicle == null) throw new DomainValidationException("Araç bulunamadı!");
 
-    if (vehicle.Status != VehicleStatus.Rented)
+    if (vehicle.Status == VehicleStatus.Available)
     {
       vehicle.Rent();
       _vehicleRepo.Update(vehicle);
@@ -59,17 +59,16 @@ public sealed class ReservationService(
     if (reservation == null) throw new DomainValidationException("Rezervasyon bulunamadı!");
 
     var oldStatus = reservation.Status;
+    var nowUtc = DateTimeOffset.UtcNow;
 
-    // Domain metodu
-    reservation.Cancel(dto.Reason, userId);
+    reservation.Cancel(dto.Reason, userId, utcNow: nowUtc);
 
-    // ⭐ Confirmed veya Active iptalinde aracı serbest bırak (stoğa döndür)
-    if (oldStatus == ReservationStatus.Confirmed || oldStatus == ReservationStatus.Active)
+    if (oldStatus == ReservationStatus.Active)
     {
       var vehicle = await _vehicleRepo.GetByIdAsync(reservation.VehicleId, cancellationToken);
       if (vehicle != null && vehicle.Status == VehicleStatus.Rented)
       {
-        vehicle.Return(vehicle.CurrentKilometer); // Mevcut km ile stoğa dön
+        vehicle.Return(vehicle.CurrentKilometer);
         _vehicleRepo.Update(vehicle);
       }
     }
@@ -86,14 +85,12 @@ public sealed class ReservationService(
 
     if (reservation == null) throw new DomainValidationException("Rezervasyon bulunamadı!");
 
-    // Domain metodu (BillablePrice hesabı vs.)
-    reservation.MarkAsCompleted(dto.ActualReturnAt, userId);
+    var nowUtc = DateTimeOffset.UtcNow;
+    reservation.MarkAsCompleted(dto.ActualReturnAt, userId, utcNow: nowUtc);
 
-    // ⭐ Araç iade alındı → fiziken Available (stoğa döner)
     var vehicle = await _vehicleRepo.GetByIdAsync(reservation.VehicleId, cancellationToken);
     if (vehicle != null && vehicle.Status == VehicleStatus.Rented)
     {
-      // DTO'da returnKilometer yoksa mevcut km ile iade alıyoruz
       vehicle.Return(vehicle.CurrentKilometer);
       _vehicleRepo.Update(vehicle);
     }
@@ -105,32 +102,34 @@ public sealed class ReservationService(
   // ==================== CREATE ====================
   public async Task<Guid> CreateAsync(CreateReservationDto dto, Guid userId, CancellationToken cancellationToken = default)
   {
-    // 1. Müşteri kontrolü
+    var nowUtc = DateTimeOffset.UtcNow;
+
     var customer = await _customerRepo.GetByExpressionAsync(c => c.Id == dto.CustomerId, cancellationToken);
     if (customer == null) throw new DomainValidationException("Müşteri bulunamadı!");
     if (!customer.CanRent()) throw new DomainValidationException("Müşteri araç kiralamak için uygun değil! (Kara liste, ehliyet, yaş vb.)");
 
-    // 2. Araç kontrolü
     var vehicle = await _vehicleRepo.GetVehicleWithDetailsAsync(dto.VehicleId, cancellationToken);
     if (vehicle == null) throw new DomainValidationException("Araç bulunamadı!");
 
-    // ⭐ IsAvailable yerine CanBeReservedNow (Rented → true, Maintenance/OutOfService → false)
     if (!vehicle.CanBeReservedNow)
       throw new DomainValidationException("Araç şu anda rezervasyon için uygun değil!");
 
-    // 3. Müsaitlik kontrolü (Tarih çakışması)
     var conflictSpec = new ConflictingReservationsSpecification(dto.VehicleId, dto.PlannedStartDate, dto.PlannedEndDate);
     var conflicts = await _reservationRepo.GetAsync(conflictSpec, cancellationToken);
     if (conflicts.Any()) throw new DomainValidationException("Araç bu tarih aralığında müsait değil!");
 
-    // 4. Extraları kontrol et
-    var extraIds = dto.Extras.Select(e => e.ExtraProductId).ToList();
-    var extras = await _extraRepo.GetByIdsAsync(extraIds, cancellationToken);
+    var groupedExtras = (dto.Extras ?? [])
+        .GroupBy(e => e.ExtraProductId)
+        .Select(g => new { ExtraProductId = g.Key, Quantity = g.Sum(x => x.Quantity) })
+        .ToList();
 
-    // 5. Numara üret
+    var extraIds = groupedExtras.Select(e => e.ExtraProductId).ToList();
+    var extras = extraIds.Count > 0
+        ? await _extraRepo.GetByIdsAsync(extraIds, cancellationToken)
+        : [];
+
     var reservationNumber = await _reservationNumberGenerator.GenerateAsync(cancellationToken);
 
-    // 6. Reservation oluştur
     var reservation = new Reservation(
         reservationNumber: reservationNumber,
         customerId: dto.CustomerId,
@@ -141,14 +140,13 @@ public sealed class ReservationService(
         plannedEndDate: dto.PlannedEndDate,
         dailyPrice: vehicle.DailyPrice,
         notes: dto.Notes,
-        createdBy: userId
+        createdBy: userId,
+        utcNow: nowUtc
     );
 
-    // 🚨 DÜZELTME: Aracı rezervasyona ata
     reservation.SetVehicle(vehicle);
 
-    // 7. Extraları ekle ve stok düş
-    foreach (var item in dto.Extras)
+    foreach (var item in groupedExtras)
     {
       var extra = extras.FirstOrDefault(e => e.Id == item.ExtraProductId);
       if (extra == null)
@@ -167,11 +165,11 @@ public sealed class ReservationService(
           createdBy: userId
       );
 
-      reservation.AddExtra(reservationExtra);
+      reservationExtra.SetExtra(extra);
+      reservation.AddExtra(reservationExtra, userId);
       extra.DecreaseStock(item.Quantity);
     }
 
-    // 8. Kaydet
     await _reservationRepo.AddAsync(reservation, cancellationToken);
     await _unit.SaveChangesAsync(cancellationToken);
 
@@ -211,18 +209,15 @@ public sealed class ReservationService(
         DepositAmount: reservation.DepositAmount,
         RemainingAmount: reservation.RemainingAmount,
 
-        // Ödeme: Depozito
         DepositPaid: reservation.DepositPaid,
         DepositPaidAt: reservation.DepositPaidAt,
         PaymentId: reservation.PaymentId,
         DepositLockDeadline: reservation.DepositLockDeadline,
 
-        // Ödeme: Tam Ödeme
         FullPaymentPaid: reservation.FullPaymentPaid,
         FullPaymentPaidAt: reservation.FullPaymentPaidAt,
         FullPaymentId: reservation.FullPaymentId,
 
-        // Durum
         Status: reservation.Status.ToString(),
         PaymentDeadline: reservation.PaymentDeadline,
         ConfirmedAt: reservation.ConfirmedAt,
@@ -230,7 +225,6 @@ public sealed class ReservationService(
         CancelledAt: reservation.CancelledAt,
         CancellationReason: reservation.CancellationReason,
 
-        // ---------- Koruma Paketi ----------
         ProtectionPackageId: reservation.ProtectionPackageId,
         ProtectionPackageName: reservation.ProtectionPackage?.Name,
         ProtectionDailyPrice: reservation.ProtectionDailyPrice,
@@ -252,7 +246,10 @@ public sealed class ReservationService(
         CreatedAt: reservation.CreatedAt,
         IsDepositRefunded: reservation.IsDepositRefunded,
         RefundedAmount: reservation.RefundedAmount,
-        ForfeitedAmount: reservation.ForfeitedAmount
+        ForfeitedAmount: reservation.ForfeitedAmount,
+
+        PickupInspection: MapInspection(reservation.PickupInspection),
+        ReturnInspection: MapInspection(reservation.ReturnInspection)
     );
   }
 
@@ -275,10 +272,11 @@ public sealed class ReservationService(
         DepositAmount: r.DepositAmount,
         DepositPaid: r.DepositPaid,
         FullPaymentPaid: r.FullPaymentPaid,
-        // ---------- Koruma Paketi ----------
         ProtectionPackageId: r.ProtectionPackageId,
         ProtectionPackageName: r.ProtectionPackage?.Name,
         ProtectionTotalPrice: r.ProtectionTotalPrice,
+        HasPickupInspection: r.PickupInspection != null,
+        HasReturnInspection: r.ReturnInspection != null,
         CreatedAt: r.CreatedAt
     )).ToList();
   }
@@ -291,16 +289,8 @@ public sealed class ReservationService(
 
     if (reservation == null) throw new DomainValidationException("Rezervasyon bulunamadı!");
 
-    // Domain metodu (24 saatlik DepositLockDeadline set eder)
-    reservation.MarkDepositPaid(dto.PaymentId, userId);
-
-    // ⭐ Stok düşürmek yerine aracı kiraya ver (mühürle)
-    var vehicle = await _vehicleRepo.GetByIdAsync(reservation.VehicleId, cancellationToken);
-    if (vehicle != null && vehicle.Status != VehicleStatus.Rented)
-    {
-      vehicle.Rent();
-      _vehicleRepo.Update(vehicle);
-    }
+    var nowUtc = DateTimeOffset.UtcNow;
+    reservation.MarkDepositPaid(dto.PaymentId, userId, utcNow: nowUtc);
 
     _reservationRepo.Update(reservation);
     await _unit.SaveChangesAsync(cancellationToken);
@@ -319,5 +309,33 @@ public sealed class ReservationService(
   {
     if (vehicle == null) return "Araç Bilgisi Yok";
     return $"{vehicle.Brand} {vehicle.Model} - {vehicle.Plate}";
+  }
+
+  private static InspectionDto? MapInspection(Domain.Entities.Reservations.Form.VehicleInspection? inspection)
+  {
+    if (inspection is null) return null;
+
+    return new InspectionDto(
+        Id: inspection.Id,
+        Type: inspection.Type.ToString(),
+        Kilometer: inspection.Kilometer,
+        FuelLevel: inspection.FuelLevel,
+        Notes: inspection.Notes,
+        CustomerSignatureBase64: inspection.CustomerSignatureBase64,
+        VideoUrl: inspection.VideoUrl,
+        Damages: inspection.Damages?
+            .Select(d => new DamageDto(
+                d.Location, d.Severity, d.Description,
+                d.PhotoUrl, d.IsPreExisting, d.EstimatedCost))
+            .ToList(),
+        Photos: inspection.Photos?
+            .Select(p => new InspectionPhotoDto(
+                Id: p.Id,
+                p.Category,
+                p.PhotoUrl,
+                p.Caption,
+                p.SortOrder))
+            .ToList()
+    );
   }
 }

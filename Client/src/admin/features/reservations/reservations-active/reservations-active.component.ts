@@ -1,11 +1,10 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
-import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -19,6 +18,9 @@ import { CustomConfirmDialogService } from '../../../shared/services/custom-conf
 import { ReservationStats } from '../../../core/models/reservations/reservation-stats.model';
 import { Reservation } from '../../../core/models/reservations/reservation.model';
 import { BreadCrumbModel } from '../../../core/models/breadcrumb';
+
+type ReservationStatusKey = 'PendingPayment' | 'Confirmed' | 'Active' | 'Completed' | 'Cancelled' | 'Expired' | 'NoShow';
+type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
 
 @Component({
   selector: 'app-reservations-active',
@@ -34,14 +36,13 @@ import { BreadCrumbModel } from '../../../core/models/breadcrumb';
     InputTextModule,
     TooltipModule,
     DialogModule,
-    DatePickerModule,
   ],
   templateUrl: './reservations-active.component.html',
   styleUrl: './reservations-active.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.Emulated
 })
-export class ReservationsActiveComponent {
+export class ReservationsActiveComponent implements OnInit {
   private reservationService = inject(ReservationService);
   private stateService = inject(ReservationStateService);
   private messageService = inject(MessageService);
@@ -49,15 +50,12 @@ export class ReservationsActiveComponent {
   private breadcrumbService = inject(BreadcrumbService);
   private router = inject(Router);
 
-  // ⭐ SADECE BU 3 DURUM
   readonly ACTIVE_STATUSES = ['PendingPayment', 'Confirmed', 'Active'] as const;
 
-  // Signals
   readonly reservations = signal<Reservation[]>([]);
   readonly totalCount = signal<number>(0);
   readonly isLoading = signal<boolean>(false);
 
-  // State
   readonly filterSearch = this.stateService.filterSearch;
   readonly paymentFilter = this.stateService.paymentFilter;
   readonly pageIndex = this.stateService.pageIndex;
@@ -73,30 +71,38 @@ export class ReservationsActiveComponent {
     { label: 'Tam Ödemesi Alınmış', value: 'full' },
     { label: 'Kirada', value: 'active' },
   ];
+
+  readonly statusLabels: Record<ReservationStatusKey, string> = {
+    PendingPayment: 'Ödeme Bekliyor',
+    Confirmed: 'Onaylandı',
+    Active: 'Kirada',
+    Completed: 'Tamamlandı',
+    Cancelled: 'İptal Edildi',
+    Expired: 'Süresi Doldu',
+    NoShow: 'Gelmedi'
+  };
+
+  readonly statusSeverities: Record<ReservationStatusKey, TagSeverity> = {
+    PendingPayment: 'warn',
+    Confirmed: 'info',
+    Active: 'info',
+    Completed: 'success',
+    Cancelled: 'danger',
+    Expired: 'secondary',
+    NoShow: 'danger'
+  };
+
   readonly breadcrumbs = signal<BreadCrumbModel[]>([
     { title: 'Rezervasyonlar', url: '/admin/reservations', icon: 'ri-calendar-check-line', isActive: false },
     { title: 'Aktif Rezervasyonlar', url: '/admin/reservations/active', icon: 'ri-radar-line', isActive: true }
   ]);
 
-  // ⭐ Aktifleştirme dialog state
-  readonly showActivateDialog = signal(false);
-  readonly activatingReservation = signal<Reservation | null>(null);
-  readonly activatePickupAt = signal<Date | null>(new Date());
-  readonly isActivating = signal(false);
-
-  // ⭐ İade alma dialog state
-  readonly showCompleteDialog = signal(false);
-  readonly completingReservation = signal<Reservation | null>(null);
-  readonly completeReturnAt = signal<Date | null>(new Date());
-  readonly isCompleting = signal(false);
-
   ngOnInit(): void {
     this.breadcrumbService.reset(this.breadcrumbs());
-    this.stateService.activateActiveMode();   // ⭐ AKTİF MODU AÇ
+    this.stateService.activateActiveMode();
     this.loadStats();
     this.loadReservations();
   }
-
 
   loadReservations(): void {
     this.isLoading.set(true);
@@ -151,36 +157,64 @@ export class ReservationsActiveComponent {
     }
   }
 
-  getStatusSeverity(status: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
-    switch (status) {
-      case 'Confirmed': return 'info';
-      case 'Active': return 'success';
-      default: return 'secondary';
-    }
-  }
-  getStatusLabel(status: string): string {
-    const opt = this.statusOptions.find(o => o.value === status);
-    return opt ? opt.label : status;
+  // ==================== DURUM ÇÖZÜMLEME ====================
+  private hasPickupInspection(res: Reservation): boolean {
+    return (res as any).hasPickupInspection ?? (res as any).pickupInspection != null;
   }
 
+  private hasReturnInspection(res: Reservation): boolean {
+    return (res as any).hasReturnInspection ?? (res as any).returnInspection != null;
+  }
+
+  resolveStatus(res: Reservation): ReservationStatusKey {
+    if (res.status === 'Cancelled' || res.status === 'Expired' || res.status === 'NoShow' || res.status === 'Completed') {
+      return res.status as ReservationStatusKey;
+    }
+
+    if (this.hasReturnInspection(res)) {
+      return 'Completed';
+    }
+
+    if (res.status === 'PendingPayment') {
+      return 'PendingPayment';
+    }
+
+    // Confirmed / Active
+    if (this.hasPickupInspection(res)) {
+      return 'Active';
+    }
+
+    return res.status as ReservationStatusKey;
+  }
+
+  getReservationStatusLabel(res: Reservation): string {
+    const status = this.resolveStatus(res);
+    return this.statusLabels[status] || status;
+  }
+
+  getReservationStatusSeverity(res: Reservation): TagSeverity {
+    const status = this.resolveStatus(res);
+    return this.statusSeverities[status] || 'secondary';
+  }
+
+  // ==================== İSTATİSTİK ====================
   getStatusCount(key: string): number {
     const s = this.stats();
     if (!s) return 0;
 
     switch (key) {
-      case 'deposit': return s.depositOnlyCount;    // 🆕
-      case 'full': return s.fullPaidCount;       // 🆕
+      case 'deposit': return s.depositOnlyCount;
+      case 'full': return s.fullPaidCount;
       case 'active': return s.activeCount;
       default: return 0;
     }
   }
 
-
-getActiveTotalCount(): number {
-  const s = this.stats();
-  if (!s) return 0;
-  return s.depositOnlyCount + s.fullPaidCount + s.activeCount;   // 🆕
-}
+  getActiveTotalCount(): number {
+    const s = this.stats();
+    if (!s) return 0;
+    return s.depositOnlyCount + s.fullPaidCount + s.activeCount;
+  }
 
   loadStats(): void {
     this.reservationService.getStats().subscribe({
@@ -210,69 +244,6 @@ getActiveTotalCount(): number {
       queryParams: { type: 'reservation' }
     });
   }
-
-  confirmActivate(): void {
-    const r = this.activatingReservation();
-    const pickupAt = this.activatePickupAt();
-    if (!r || !pickupAt) return;
-
-    this.isActivating.set(true);
-
-    this.reservationService.activate(r.id, pickupAt.toISOString()).subscribe({
-      next: (res) => {
-        if (res.isSuccessful) {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Başarılı',
-            detail: 'Araç teslim edildi, kiralama başladı.'
-          });
-          this.showActivateDialog.set(false);
-          this.loadReservations();
-          this.loadStats();
-        }
-      },
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Hata',
-          detail: err?.error?.errorMessages?.[0] || 'Araç teslim edilemedi.'
-        });
-      },
-      complete: () => this.isActivating.set(false)
-    });
-  }
-
-  confirmComplete(): void {
-    const r = this.completingReservation();
-    const returnAt = this.completeReturnAt();
-    if (!r || !returnAt) return;
-
-    this.isCompleting.set(true);
-
-    this.reservationService.complete(r.id, returnAt.toISOString()).subscribe({
-      next: (res) => {
-        if (res.isSuccessful) {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Başarılı',
-            detail: 'Araç iade alındı, kiralama tamamlandı.'
-          });
-          this.showCompleteDialog.set(false);
-          this.loadReservations();
-          this.loadStats();
-        }
-      },
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Hata',
-          detail: err?.error?.errorMessages?.[0] || 'İade alınamadı.'
-        });
-      },
-      complete: () => this.isCompleting.set(false)
-    });
-  }
-
 
   // ==================== İPTAL ====================
   cancelReservation(reservation: Reservation): void {
@@ -308,12 +279,7 @@ getActiveTotalCount(): number {
     );
   }
 
-
   ngOnDestroy(): void {
-    // 🆕 Aktif modu temizle — tüm listeye dönünce etkilenmesin
     this.stateService.deactivateActiveMode();
   }
-
-
-
 }

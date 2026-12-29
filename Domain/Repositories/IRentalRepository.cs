@@ -17,4 +17,6 @@ public interface IRentalRepository : IRepository<Rental>
 
   // ⭐ Kiralama detayı için (Extras ile birlikte) - İleride lazım olacak
   Task<Rental?> GetRentalWithDetailsAsync(Guid id, CancellationToken cancellationToken = default);
+
+  Task<List<Rental>> GetOverdueActiveRentalsAsync(DateTimeOffset now, CancellationToken token);
 }

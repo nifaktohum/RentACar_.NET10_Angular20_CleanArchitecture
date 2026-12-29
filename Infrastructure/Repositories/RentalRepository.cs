@@ -1,5 +1,6 @@
 using Application.Common.Extensions;
 using Domain.Entities.Rentals;
+using Domain.Entities.Reservations.Enum;
 using Domain.Repositories;
 using Domain.Specifications;
 using GenericRepository;
@@ -34,6 +35,15 @@ public sealed class RentalRepository : Repository<Rental, AppDbContext>, IRental
   public async Task<Rental?> GetFirstAsync(BaseSpecification<Rental> spec, CancellationToken cancellationToken = default)
   {
     return await _context.Rentals.ApplySpecification(spec).FirstOrDefaultAsync(cancellationToken);
+  }
+
+  public async Task<List<Rental>> GetOverdueActiveRentalsAsync(DateTimeOffset now, CancellationToken token)
+  {
+    return await _context.Rentals
+        .Where(r => r.Status == RentalStatus.Active
+                    && r.EndDate < now
+                    && !r.Inspections.Any(i => i.Type == InspectionType.Return))
+        .ToListAsync(token);
   }
 
   public async Task<Rental?> GetRentalWithDetailsAsync(Guid id, CancellationToken token)

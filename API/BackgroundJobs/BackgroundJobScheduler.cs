@@ -1,11 +1,13 @@
+using Application.Features.Rentals.Jobs;
 using Application.Features.Reservations.Jobs;
 
 namespace API.BackgroundJobs;
 
+// dakikada bir periyodik işleri tetikleyen bir zamanlayıcı (scheduler)
 public sealed class BackgroundJobScheduler(
-    IServiceProvider _serviceProvider,
-    ILogger<BackgroundJobScheduler> _logger)
-    : BackgroundService
+                      IServiceProvider _serviceProvider,
+                      ILogger<BackgroundJobScheduler> _logger
+                    ) : BackgroundService
 {
   protected override async Task ExecuteAsync(CancellationToken stoppingToken)
   {
@@ -15,19 +17,27 @@ public sealed class BackgroundJobScheduler(
     {
       try
       {
-        // 🚨 1. JOB: Pending Payments (Kendi scope'u ile)
+        // 1. JOB: Süresi dolan bekleyen ödemeleri temizler (ExpirePendingPaymentsJob).
         using (var scope1 = _serviceProvider.CreateScope())
         {
           var pendingJob = scope1.ServiceProvider.GetRequiredService<ExpirePendingPaymentsJob>();
           await pendingJob.ExecuteAsync(stoppingToken);
         } // scope1 bitti, DbContext dispose edildi
 
-        // 🚨 2. JOB: Deposit Locks (Kendi scope'u ile)
+        // 2. JOB: Süresi dolan depozito kilitlerini açar / düşürür (ExpireDepositLocksJob).
         using (var scope2 = _serviceProvider.CreateScope())
         {
           var depositJob = scope2.ServiceProvider.GetRequiredService<ExpireDepositLocksJob>();
           await depositJob.ExecuteAsync(stoppingToken);
         } // scope2 bitti, DbContext dispose edildi
+
+        // 3. Overdue Rentals
+        using (var scope3 = _serviceProvider.CreateScope())
+        {
+          var overdueJob = scope3.ServiceProvider.GetRequiredService<MarkOverdueRentalsJob>();
+          await overdueJob.ExecuteAsync(stoppingToken);
+        }
+
       }
       catch (Exception ex)
       {

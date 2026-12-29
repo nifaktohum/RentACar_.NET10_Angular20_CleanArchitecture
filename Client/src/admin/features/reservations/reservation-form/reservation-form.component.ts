@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal, ViewEncap
 import { CustomerListDto } from '../../../core/models/customers/customer.model';
 import { BranchModel } from '../../../core/models/branch.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
-import { ExtraSummary } from '../../../core/models/extra/extraSummary';
 import { SelectedExtra } from '../../../core/models/rental-extra/selected-extra.model';
 import { BreadCrumbModel } from '../../../core/models/breadcrumb';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
@@ -32,6 +31,7 @@ import { environment } from '../../../../environments/environment';
 import { ProtectionPackageService } from '../../../core/services/protection-packages/protection-package.service';
 import { DeductibleType, ProtectionLevel, ProtectionPackage } from '../../../core/models/protection-package/protection-package.model';
 import { ProtectionPricing } from '../../../core/models/protection-package/protection-pricing.model';
+import { ExtraSummaryModel } from '../../../core/models/extra/extraSummary.model';
 
 @Component({
   selector: 'app-reservation-form',
@@ -68,8 +68,6 @@ export class ReservationFormComponent implements OnInit {
   private readonly reservationService = inject(ReservationService);
   private readonly router = inject(Router);
 
-  // ==================== SABİTLER ====================
-  // Takvimin geçmişi göstermesini engellemek için bugünün gece yarısı (00:00) alınır
   readonly today = new Date(new Date().setHours(0, 0, 0, 0));
   readonly minReturnDate = computed(() => this.plannedStartDate() ?? this.today);
   readonly currentStep = signal<number>(this.getInitialStep());
@@ -91,17 +89,17 @@ export class ReservationFormComponent implements OnInit {
   readonly selectedVehicle = signal<Vehicle | null>(null);
   readonly isLoadingVehicles = signal<boolean>(false);
 
-  // ==================== STEP 4: EXTRALAR ====================
-  readonly allExtras = signal<ExtraSummary[]>([]);
-  readonly selectedExtras = signal<SelectedExtra[]>([]);
-  readonly isLoadingExtras = signal<boolean>(false);
-
-  // ==================== STEP 5: KORUMA PAKETİ ====================
+  // ==================== STEP 4: KORUMA PAKETİ ====================
   readonly allProtectionPackages = signal<ProtectionPackage[]>([]);
   readonly selectedProtectionPackage = signal<ProtectionPackage | null>(null);
   readonly isLoadingProtection = signal<boolean>(false);
 
-  // ==================== STEP 5: ÖZET ====================
+  // ==================== STEP 5: EXTRALAR ====================
+  readonly allExtras = signal<ExtraSummaryModel[]>([]);
+  readonly selectedExtras = signal<SelectedExtra[]>([]);
+  readonly isLoadingExtras = signal<boolean>(false);
+
+  // ==================== STEP 6: ÖZET ====================
   readonly notes = signal<string>('');
   readonly isSubmitting = signal<boolean>(false);
 
@@ -124,14 +122,6 @@ export class ReservationFormComponent implements OnInit {
     const d = this.plannedDays();
     if (!v || d === 0) return 0;
     return v.dailyPrice * d;
-  });
-
-  readonly extrasTotal = computed(() => {
-    const d = this.plannedDays();
-    return this.selectedExtras().reduce((sum, se) => {
-      const unit = se.extra.priceType === 'Daily' ? se.extra.price * d : se.extra.price;
-      return sum + unit * se.quantity;
-    }, 0);
   });
 
   readonly protectionDailyPrice = computed(() => {
@@ -161,24 +151,23 @@ export class ReservationFormComponent implements OnInit {
     return e.getTime() > s.getTime();
   });
   readonly isStep3Valid = computed(() => this.selectedVehicle() !== null);
-  readonly isStep4Valid = computed(() => true);  // Protection opsiyonel
-  readonly isStep5Valid = computed(() => true);  // Extras opsiyonel
+  readonly isStep4Valid = computed(() => true);
+  readonly isStep5Valid = computed(() => true);
   readonly isAllValid = computed(() =>
     this.isStep1Valid() && this.isStep2Valid() && this.isStep3Valid() &&
     this.isStep4Valid() && this.isStep5Valid());
 
-  // ==================== BREADCRUMB ====================
   readonly breadcrumbs = signal<BreadCrumbModel[]>([
     { title: 'Rezervasyonlar', url: '/admin/reservations', icon: 'ri-calendar-check-line', isActive: false },
     { title: 'Yeni Rezervasyon', url: '/admin/reservations/add', icon: 'ri-add-line', isActive: true },
   ]);
 
-  // ==================== LIFECYCLE ====================
   ngOnInit(): void {
     this.breadcrumbService.reset(this.breadcrumbs());
     this.loadExtras();
     this.loadBranches();
-    this.loadProtectionPackages(); 
+    this.loadProtectionPackages();
+
     const draft = localStorage.getItem('reservation_draft');
     if (draft) {
       try {
@@ -187,7 +176,6 @@ export class ReservationFormComponent implements OnInit {
         if (parsed.pickupBranch) this.selectedPickupBranch.set(parsed.pickupBranch);
         if (parsed.returnBranch) this.selectedReturnBranch.set(parsed.returnBranch);
 
-        // Tarihleri güvenli bir şekilde (Timezone kayması olmadan) geri yükle
         if (parsed.startDate) {
           const sd = new Date(parsed.startDate);
           if (!isNaN(sd.getTime())) this.plannedStartDate.set(sd);
@@ -210,10 +198,9 @@ export class ReservationFormComponent implements OnInit {
       } catch (e) {
         console.error('Taslak yüklenemedi', e);
       }
-    }  
+    }
   }
 
-  // Yerel saat dilimini koruyan ISO formatı (Timezone kaymasını önler)
   private toLocalISO(date: Date | null): string | null {
     if (!date) return null;
     const offset = date.getTimezoneOffset() * 60000;
@@ -225,8 +212,8 @@ export class ReservationFormComponent implements OnInit {
       customer: this.selectedCustomer(),
       pickupBranch: this.selectedPickupBranch(),
       returnBranch: this.selectedReturnBranch(),
-      startDate: this.toLocalISO(this.plannedStartDate()), 
-      endDate: this.toLocalISO(this.plannedEndDate()),     
+      startDate: this.toLocalISO(this.plannedStartDate()),
+      endDate: this.toLocalISO(this.plannedEndDate()),
       vehicle: this.selectedVehicle(),
       protectionPackage: this.selectedProtectionPackage(),
       extras: this.selectedExtras(),
@@ -246,7 +233,6 @@ export class ReservationFormComponent implements OnInit {
     this.currentStep.set(step);
     localStorage.setItem('reservation_current_step', step.toString());
 
-    // 3. adıma gelindiyse ve liste boşsa yükle
     if (step === 3 && this.availableVehicles().length === 0 && this.isStep2Valid()) {
       this.loadAvailableVehicles();
     }
@@ -281,7 +267,7 @@ export class ReservationFormComponent implements OnInit {
     this.saveDraft();
   }
 
-  getCustomerDisplayName(c: CustomerListDto | null): string {
+  getCustomerDisplayName(c: CustomerListDto | null): string {    
     if (!c) return '-';
     if (c.type === 'Corporate') return c.companyName?.trim() || '-';
     return `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() || '-';
@@ -326,17 +312,20 @@ export class ReservationFormComponent implements OnInit {
     }
 
     this.isLoadingVehicles.set(true);
-    // this.invalidateVehicleSelection();
 
     const start = this.plannedStartDate()!;
     const end = this.plannedEndDate()!;
+
+    // ✅ Timezone kaymasını önlemek için toLocalISO kullan
+    const startIso = this.toLocalISO(start)!;
+    const endIso = this.toLocalISO(end)!;
 
     this.vehicleService
       .getAvailable({
         pageNumber: 1,
         pageSize: 100,
-        startDate: start.toISOString(),
-        endDate: end.toISOString(),
+        startDate: startIso,
+        endDate: endIso,
         isAvailable: true,
       })
       .subscribe({
@@ -362,71 +351,7 @@ export class ReservationFormComponent implements OnInit {
     this.saveDraft();
   }
 
-  // ==================== STEP 4: EXTRALAR ====================
-  loadExtras(): void {
-    this.isLoadingExtras.set(true);
-    this.extraService.getAll().subscribe({
-      next: (res) => {
-        if (res.isSuccessful && res.data) {
-          const active = res.data.filter((e) => e.isActive);
-          this.allExtras.set(active.sort((a, b) => a.displayOrder - b.displayOrder));
-        }
-      },
-      complete: () => this.isLoadingExtras.set(false),
-    });
-  }
-
-  isExtraSelected(extraId: string): boolean {
-    return this.selectedExtras().some((se) => se.extra.id === extraId);
-  }
-
-  toggleExtra(extra: ExtraSummary): void {
-    const current = this.selectedExtras();
-    const exists = current.some((se) => se.extra.id === extra.id);
-
-    if (exists) {
-      this.selectedExtras.set(current.filter((se) => se.extra.id !== extra.id));
-    } else {
-      const quantity = 1;
-      this.selectedExtras.set([
-        ...current,
-        {
-          extra,
-          quantity,
-          totalPrice: this.calculateExtraTotal(extra, quantity),
-        },
-      ]);
-    }
-    this.saveDraft(); // Her durumda kaydet
-  }
-
-  private calculateExtraTotal(extra: ExtraSummary, quantity: number): number {
-    const days = this.plannedDays();
-    const unitPrice = extra.priceType === 'Daily' ? extra.price * Math.max(days, 1) : extra.price;
-    return Math.round(unitPrice * quantity * 100) / 100;
-  }
-
-  updateExtraQuantity(extraId: string, quantity: number): void {
-    const q = quantity && quantity >= 1 ? quantity : 1;
-    this.selectedExtras.set(
-      this.selectedExtras().map((se) =>
-        se.extra.id === extraId ? { ...se, quantity: q } : se
-      )
-    );
-    this.saveDraft();
-  }
-
-  getExtraQuantity(extraId: string | number): number {
-    return this.selectedExtras().find((se) => se.extra.id === extraId)?.quantity ?? 1;
-  }
-
-  calculateExtraPrice(item: Pick<SelectedExtra, 'extra' | 'quantity'>): number {
-    const d = this.plannedDays();
-    const unit = item.extra.priceType === 'Daily' ? item.extra.price * d : item.extra.price;
-    return Math.round(unit * item.quantity * 100) / 100;
-  }
-
-  // ==================== STEP : KORUMA PAKETİ ====================
+  // ==================== STEP 4: KORUMA PAKETİ ====================
   loadProtectionPackages(): void {
     this.isLoadingProtection.set(true);
     this.protectionService.getAll().subscribe({
@@ -485,11 +410,84 @@ export class ReservationFormComponent implements OnInit {
       default: return 'info';
     }
   }
+
   getActivePricing(pkg: ProtectionPackage): ProtectionPricing | null {
     return pkg.pricing?.find(p => p.isDefault && p.isCurrentlyValid) ?? null;
   }
 
-  // ==================== STEP 5: SUBMIT ====================
+  // ==================== STEP 5: EXTRALAR ====================
+  loadExtras(): void {
+    this.isLoadingExtras.set(true);
+    this.extraService.getAll().subscribe({
+      next: (res) => {
+        if (res.isSuccessful && res.data) {
+          const active = res.data.filter((e) => e.isActive);
+          this.allExtras.set(active.sort((a, b) => a.displayOrder - b.displayOrder));
+        }
+      },
+      complete: () => this.isLoadingExtras.set(false),
+    });
+  }
+
+  isExtraSelected(extraId: string): boolean {
+    return this.selectedExtras().some((se) => se.extra.id === extraId);
+  }
+
+  toggleExtra(extra: ExtraSummaryModel): void {
+    const current = this.selectedExtras();
+    const exists = current.some((se) => se.extra.id === extra.id);
+
+    if (exists) {
+      this.selectedExtras.set(current.filter((se) => se.extra.id !== extra.id));
+    } else {
+      const quantity = 1;
+      this.selectedExtras.set([
+        ...current,
+        {
+          extra,
+          quantity,
+          totalPrice: this.calculateExtraTotal(extra, quantity),
+        },
+      ]);
+    }
+    this.saveDraft();
+  }
+
+  private calculateExtraTotal(extra: ExtraSummaryModel, quantity: number): number {
+    const days = Math.max(this.plannedDays(), 1);
+    const unitPrice = extra.priceType === 'Daily' ? extra.price * days : extra.price;
+    return Math.round(unitPrice * quantity * 100) / 100;
+  }
+
+  readonly extrasTotal = computed(() => {
+    const d = Math.max(this.plannedDays(), 1);
+    return this.selectedExtras().reduce((sum, se) => {
+      const unit = se.extra.priceType === 'Daily' ? se.extra.price * d : se.extra.price;
+      return sum + unit * se.quantity;
+    }, 0);
+  });
+
+  updateExtraQuantity(extraId: string, quantity: number): void {
+    const q = quantity && quantity >= 1 ? quantity : 1;
+    this.selectedExtras.set(
+      this.selectedExtras().map((se) =>
+        se.extra.id === extraId ? { ...se, quantity: q } : se
+      )
+    );
+    this.saveDraft();
+  }
+
+  getExtraQuantity(extraId: string | number): number {
+    return this.selectedExtras().find((se) => se.extra.id === extraId)?.quantity ?? 1;
+  }
+
+  calculateExtraPrice(item: Pick<SelectedExtra, 'extra' | 'quantity'>): number {
+    const d = Math.max(this.plannedDays(), 1);  // ✅ 0 ise 1 kullan
+    const unit = item.extra.priceType === 'Daily' ? item.extra.price * d : item.extra.price;
+    return Math.round(unit * item.quantity * 100) / 100;
+  }
+
+  // ==================== STEP 6: SUBMIT ====================
   submit(): void {
     if (!this.isAllValid()) {
       this.messageService.add({
@@ -505,8 +503,9 @@ export class ReservationFormComponent implements OnInit {
       vehicleId: this.selectedVehicle()!.id,
       pickupBranchId: this.selectedPickupBranch()!.id!,
       returnBranchId: this.selectedReturnBranch()?.id ?? null,
-      plannedStartDate: this.plannedStartDate()!.toISOString(),
-      plannedEndDate: this.plannedEndDate()!.toISOString(),
+      // ✅ Timezone kaymasını önlemek için toLocalISO kullan
+      plannedStartDate: this.toLocalISO(this.plannedStartDate())!,
+      plannedEndDate: this.toLocalISO(this.plannedEndDate())!,
       notes: this.notes().trim() || null,
       protectionPackageId: this.selectedProtectionPackage()?.id ?? null,
       extras: this.selectedExtras().map((se) => ({
@@ -524,7 +523,6 @@ export class ReservationFormComponent implements OnInit {
             summary: 'Başarılı',
             detail: 'Rezervasyon oluşturuldu.',
           });
-          // BAŞARILI OLUNCA HAFIZAYI TEMİZLE
           localStorage.removeItem('reservation_current_step');
           localStorage.removeItem('reservation_draft');
 
@@ -555,7 +553,6 @@ export class ReservationFormComponent implements OnInit {
 
   cancel(): void {
     this.router.navigate(['/admin/reservations']);
-    // İPTAL EDİLİNCE HAFIZAYI TEMİZLE
     localStorage.removeItem('reservation_current_step');
     localStorage.removeItem('reservation_draft');
   }

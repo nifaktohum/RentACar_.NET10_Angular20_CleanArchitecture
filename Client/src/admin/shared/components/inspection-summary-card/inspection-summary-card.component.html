@@ -1,0 +1,187 @@
+<!-- shared/components/inspection-summary-card/inspection-summary-card.component.html -->
+@if (inspection(); as insp) {
+<p-card [header]="title()">
+  <ng-template pTemplate="header">
+    <div class="card-header-content">
+      <i [class]="icon()"></i>
+      <span>{{ title() }}</span>
+      <div class="header-badges">
+        @if (insp.customerSignatureBase64) {
+        <span class="sig-badge" pTooltip="İmza alınmış">
+          <i class="ri-quill-pen-line"></i> İmzalı
+        </span>
+        }
+        @if (hasVideo()) {
+        <span class="video-badge" pTooltip="Video kaydı var">
+          <i class="ri-vidicon-line"></i> Video
+        </span>
+        }
+        @if (pdfUrl()) {
+        <button type="button" class="pdf-btn" pTooltip="PDF İndir" tooltipPosition="top" [disabled]="isDownloading()"
+          (click)="downloadPdf()">
+          <i class="ri-file-pdf-line" [class.spin]="isDownloading()"></i>
+          <span>PDF</span>
+        </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- KM & Yakıt -->
+  <div class="metrics-row">
+    <div class="metric">
+      <i class="ri-roadster-line"></i>
+      <div>
+        <span class="metric-label">Kilometre</span>
+        <span class="metric-value">{{ insp.kilometer | number }} km</span>
+      </div>
+    </div>
+
+    <div class="metric">
+      <i class="ri-gas-station-line"></i>
+      <div>
+        <span class="metric-label">Yakıt</span>
+        <span class="metric-value">%{{ insp.fuelLevel }}</span>
+      </div>
+    </div>
+
+    @if (extraCount() > 0) {
+    <div class="metric">
+      <i class="ri-shopping-bag-3-line"></i>
+      <div>
+        <span class="metric-label">Ekstra</span>
+        <span class="metric-value">{{ extraCount() }} adet</span>
+      </div>
+    </div>
+    }
+  </div>
+
+  <!-- Notlar -->
+  @if (insp.notes) {
+  <p-divider></p-divider>
+  <div class="section">
+    <h5 class="section-title"><i class="ri-file-text-line"></i> Notlar</h5>
+    <p class="notes-text">{{ insp.notes }}</p>
+  </div>
+  }
+
+  <!-- Hasarlar -->
+  <p-divider></p-divider>
+  <div class="section">
+    <h5 class="section-title">
+      <i class="ri-alert-line"></i> Hasarlar
+      <span class="count-badge" [class.empty]="damageCount() === 0">{{ damageCount() }}</span>
+    </h5>
+
+    @if (damageCount() === 0) {
+    <p class="empty-text">Hasar tespit edilmedi.</p>
+    } @else {
+    <div class="damages-list">
+      @for (d of insp.damages; track $index) {
+      <div class="damage-row">
+        <div class="damage-main">
+          <div class="damage-loc">
+            <p-tag [value]="getSeverityLabel(d.severity)" [severity]="getSeverityTag(d.severity)" [rounded]="true"
+              styleClass="severity-tag"></p-tag>
+            <strong>{{ d.location }}</strong>
+            @if (d.isPreExisting) {
+            <span class="pre-existing-badge" pTooltip="Araç teslim alınırken vardı">Önceden var</span>
+            }
+          </div>
+          @if (d.description) {
+          <small class="damage-desc">{{ d.description }}</small>
+          }
+        </div>
+        @if (d.estimatedCost) {
+        <span class="damage-cost">{{ d.estimatedCost | currency:'TRY':'₺':'1.0-2' }}</span>
+        }
+      </div>
+      }
+    </div>
+    }
+  </div>
+
+  <!-- Fotoğraflar -->
+  <p-divider></p-divider>
+  <div class="section">
+    <h5 class="section-title">
+      <i class="ri-image-line"></i> Fotoğraflar
+      <span class="count-badge" [class.empty]="photoCount() === 0">{{ photoCount() }}</span>
+    </h5>
+
+    @if (photoCount() === 0) {
+    <p class="empty-text">Fotoğraf eklenmemiş.</p>
+    } @else {
+    <div class="photos-grid">
+      @for (p of insp.photos; track (p.id || $index)) {
+      <div class="photo-thumb" (click)="openLightbox(p)">
+        @if (isVideoFile(p.photoUrl)) {
+        <div class="video-thumb">
+          <i class="ri-play-circle-line"></i>
+        </div>
+        } @else {
+        <img [src]="resolvePhotoUrl(p.photoUrl)" [alt]="p.category" loading="lazy" />
+        }
+        <span class="photo-cat">{{ p.category }}</span>
+      </div>
+      }
+    </div>
+    }
+  </div>
+
+  <!-- Ekstralar -->
+  @if (extraCount() > 0) {
+  <p-divider></p-divider>
+  <div class="section">
+    <h5 class="section-title">
+      <i class="ri-shopping-bag-3-line"></i> Ekstralar
+      <span class="count-badge">{{ extraCount() }}</span>
+    </h5>
+    <div class="extras-list">
+      @for (e of insp.extras; track $index) {
+      <div class="extra-row">
+        <span>{{ getExtraName(e) }} <small>× {{ e.quantity }}</small></span>
+        @if (e.totalPrice != null) {
+        <span class="extra-price">{{ e.totalPrice | currency:'TRY':'₺':'1.0-2' }}</span>
+        }
+      </div>
+      }
+    </div>
+  </div>
+  }
+
+  <!-- İmza (readonly) -->
+  <p-divider></p-divider>
+  <div class="section">
+    <h5 class="section-title">
+      <i class="ri-quill-pen-line"></i> Müşteri İmzası
+    </h5>
+
+    @if (insp.customerSignatureBase64) {
+    <app-signature-pad [initialValue]="insp.customerSignatureBase64" [readonly]="true" [height]="150">
+    </app-signature-pad>
+    } @else {
+    <p class="empty-text">İmza kaydedilmemiş.</p>
+    }
+  </div>
+</p-card>
+}
+
+<!-- Fotoğraf lightbox -->
+<p-dialog [visible]="!!lightboxPhoto()" (visibleChange)="$event ? null : closeLightbox()" [modal]="true"
+  [dismissableMask]="true" [showHeader]="true" [header]="lightboxPhoto()?.category ?? 'Fotoğraf'"
+  [style]="{ width: '90vw', maxWidth: '900px' }">
+
+  @if (lightboxPhoto(); as photo) {
+  <div class="lightbox-content">
+    @if (isVideoFile(photo.photoUrl)) {
+    <video [src]="resolvePhotoUrl(photo.photoUrl)" controls autoplay preload="metadata"></video>
+    } @else {
+    <img [src]="resolvePhotoUrl(photo.photoUrl)" [alt]="photo.category" />
+    }
+    @if (photo.caption) {
+    <p class="lightbox-caption">{{ photo.caption }}</p>
+    }
+  </div>
+  }
+</p-dialog>

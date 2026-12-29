@@ -1,6 +1,6 @@
-// rentals-list.component.scss
+// rentals.component.scss
 
-::ng-deep .rentals-container {
+:host ::ng-deep .rentals-container {
   border: 1px solid var(--admin-border);
   border-radius: 12px;
   min-height: 100vh;
@@ -12,7 +12,8 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 
     .p-card-body {
-      padding: 10px !important;
+      // ✅ FIX #3: rem ile tutarlılık
+      padding: 0.625rem;
     }
   }
 
@@ -23,11 +24,11 @@
     align-items: flex-start;
     margin-bottom: 1.5rem;
     flex-wrap: wrap;
-    gap: 1rem;
+    gap: 0.5rem;
 
     .header-left {
       h2 {
-        margin: 0 0 0.25rem 0;
+        margin: 0 0 0.25rem;
         font-size: var(--font-size-xl);
         font-weight: 600;
         color: var(--admin-text);
@@ -47,10 +48,140 @@
     }
   }
 
+  // ==================== İSTATİSTİK KARTLARI ====================
+  .stats-grid {
+    padding: 0.25rem 0 0.5rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+
+    @media (max-width: 1024px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+
+    .stat-card {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 1rem;
+      background: var(--admin-white);
+      border-radius: 12px;
+      border: 1px solid var(--admin-border);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+      position: relative;
+      overflow: hidden;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+      }
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      .stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        i {
+          font-size: 1.4rem;
+        }
+      }
+
+      .stat-content {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+
+        .stat-label {
+          font-size: 0.75rem;
+          color: var(--admin-text-muted);
+          font-weight: 500;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: var(--admin-text);
+          line-height: 1.2;
+        }
+      }
+
+      &.stat-total {
+        &::before {
+          background: var(--admin-primary);
+        }
+        .stat-icon {
+          background: rgba(59, 130, 246, 0.1);
+          i {
+            color: var(--admin-primary);
+          }
+        }
+      }
+
+      &.stat-pending {
+        &::before {
+          background: #f59e0b;
+        }
+        .stat-icon {
+          background: rgba(245, 158, 11, 0.1);
+          i {
+            color: #f59e0b;
+          }
+        }
+      }
+
+      &.stat-active {
+        &::before {
+          background: #8b5cf6;
+        }
+        .stat-icon {
+          background: rgba(139, 92, 246, 0.1);
+          i {
+            color: #8b5cf6;
+          }
+        }
+      }
+
+      &.stat-completed {
+        &::before {
+          background: #10b981;
+        }
+        .stat-icon {
+          background: rgba(16, 185, 129, 0.1);
+          i {
+            color: #10b981;
+          }
+        }
+      }
+    }
+  }
+
   // ==================== FİLTRELER ====================
   .filter-section {
-    margin-bottom: 1.5rem;
-    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    padding: 0.7rem 1rem;
     background: var(--admin-light);
     border-radius: 10px;
     border: 1px solid var(--admin-border);
@@ -67,7 +198,8 @@
       flex-direction: column;
       gap: 0.35rem;
 
-      label {
+      label,
+      .filter-label {
         font-weight: 500;
         font-size: var(--font-size-sm);
         color: var(--admin-text);
@@ -79,44 +211,46 @@
         min-width: 200px;
       }
 
+      // ✅ Toplam alanı en sağa yapışır (reservations ile aynı)
       &.filter-count {
-        .count-badge {
+        margin-left: auto;
+
+        .count-pill {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          min-width: 28px;
-          height: 37px;
+          min-width: 44px;
+          height: 40px;
+          padding: 0 0.75rem;
           background: var(--admin-primary);
           color: var(--admin-white);
           border-radius: 10px;
-          font-size: 0.875rem;
+          font-size: 0.9rem;
           font-weight: 600;
-          margin-top: auto;
-
-          .p-button {
-            cursor: default !important;
-          }
         }
       }
     }
 
+    // ✅ Filtre temizleme butonu input yüksekliğinde kare
     .filter-reset {
-      min-width: auto;
-
       button {
         height: 40px;
+        width: 40px;
+        padding: 0;
       }
     }
   }
-
   // ==================== TABLO ====================
   .table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+
     .p-datatable {
       .p-datatable-thead > tr > th {
         white-space: nowrap;
         text-align: start;
         vertical-align: middle;
-        padding: 0.75rem 0.75rem;
+        padding: 0.75rem;
         font-weight: 600;
         background: var(--admin-primary);
         color: var(--admin-white);
@@ -147,14 +281,15 @@
     }
   }
 
-  // ==================== KOLON STİLLERİ ====================
+  // ==================== KOLON STİLLERİ (Toplam: %100) ====================
+  // ✅ FIX #6: col-actions 11% yapıldı, diğer kolonlar dengelendi
   .col-rental-no {
-    width: 14%;
+    width: 11%;
     white-space: nowrap;
 
     .rental-no-badge {
       display: inline-block;
-      padding: 0.3rem 0.7rem;
+      padding: 0.3rem 0.65rem;
       background: linear-gradient(135deg, var(--admin-accent), var(--admin-accent-dark));
       color: var(--admin-white);
       border-radius: 6px;
@@ -166,12 +301,13 @@
   }
 
   .col-customer {
-    width: 18%;
+    width: 15%;
 
     .customer-info {
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      min-width: 0;
 
       .customer-avatar {
         width: 32px;
@@ -201,7 +337,7 @@
   }
 
   .col-vehicle {
-    width: 17%;
+    width: 14%;
 
     .vehicle-info {
       font-weight: 500;
@@ -214,7 +350,7 @@
   }
 
   .col-dates {
-    width: 15%;
+    width: 13%;
 
     .date-cell {
       display: flex;
@@ -226,6 +362,7 @@
         font-size: 0.8rem;
         color: var(--admin-text);
         font-weight: 500;
+        white-space: nowrap;
       }
 
       .date-divider {
@@ -234,7 +371,6 @@
         color: var(--admin-text-muted);
         font-size: 0.7rem;
         line-height: 1;
-        padding: 1px 0;
 
         i {
           font-size: 0.75rem;
@@ -244,7 +380,7 @@
   }
 
   .col-days {
-    width: 7%;
+    width: 6%;
     text-align: center;
 
     .days-badge {
@@ -260,14 +396,49 @@
   }
 
   .col-price {
-    width: 11%;
+    width: 10%;
     text-align: right;
+
+    .price-cell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.35rem;
+      white-space: nowrap;
+    }
 
     .price-value {
       font-weight: 600;
       color: var(--admin-success);
       font-size: 0.9rem;
       white-space: nowrap;
+    }
+
+    .price-diff-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fef3c7;
+      color: #b45309;
+      cursor: help;
+      flex-shrink: 0;
+
+      i {
+        font-size: 0.75rem;
+      }
+
+      &.is-positive {
+        background: rgba(239, 68, 68, 0.14);
+        color: #dc2626;
+      }
+
+      &.is-negative {
+        background: rgba(16, 185, 129, 0.14);
+        color: #059669;
+      }
     }
   }
 
@@ -276,10 +447,10 @@
     text-align: center;
 
     .p-tag {
-      width: 100% !important;
+      width: 100%;
+      justify-content: center;
 
-      &.p-tag-label {
-        color: var(--white);
+      .p-tag-label {
         text-align: center;
       }
     }
@@ -299,7 +470,8 @@
         gap: 0.25rem;
         padding: 0.25rem 0.6rem;
         border-radius: 12px;
-        font-size: 0.7rem;
+        // ✅ FIX #10: 0.7rem → 0.75rem
+        font-size: 0.75rem;
         font-weight: 600;
         white-space: nowrap;
 
@@ -321,8 +493,10 @@
   }
 
   .col-actions {
-    width: 14%;
+    // ✅ FIX #6: 6% → 11% (iki buton rahat sığsın)
+    width: 11%;
     text-align: center;
+    white-space: nowrap;
 
     .action-buttons {
       display: flex;
@@ -332,27 +506,21 @@
       .p-button-rounded {
         width: 36px;
         height: 36px;
-        font-size: 18px;
         padding: 0;
         border-radius: 50%;
 
-        .p-button-icon {
-          font-size: 1.1rem;
-        }
-
         &.btn-detail {
-          color: #60a5fa !important;
-          border-bottom: 1px solid #60a5fa !important;
+          color: #60a5fa;
+          border-bottom: 1px solid #60a5fa;
 
           &:hover {
-            background: rgba(96, 165, 250, 0.15) !important;
+            background: rgba(96, 165, 250, 0.15);
           }
         }
       }
     }
   }
 
-  // ==================== BOŞ TABLO ====================
   .empty-table-message {
     text-align: center;
     padding: 3rem 1rem;
@@ -365,7 +533,7 @@
 
 // ==================== RESPONSIVE ====================
 @media (max-width: 1200px) {
-  ::ng-deep .rentals-container {
+  :host ::ng-deep .rentals-container {
     .col-rental-no,
     .col-customer,
     .col-vehicle,
@@ -381,11 +549,11 @@
 }
 
 @media (max-width: 768px) {
-  ::ng-deep .rentals-container {
+  :host ::ng-deep .rentals-container {
     padding: 0.5rem;
 
     .p-card .p-card-body {
-      padding: 1rem;
+      padding: 0.75rem;
     }
 
     .header-section {
@@ -395,7 +563,7 @@
       .header-right {
         flex-wrap: wrap;
 
-        button {
+        .p-button {
           flex: 1;
         }
       }
@@ -408,21 +576,21 @@
       }
 
       .filter-field {
-        min-width: 100%;
+        width: 100%;
 
         .filter-input,
         .filter-select {
-          min-width: 100%;
+          min-width: 0;
+          width: 100%;
+        }
+
+        &.filter-count {
+          margin-left: 0;
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
         }
       }
-
-      .filter-count {
-        margin-left: 0;
-      }
-    }
-
-    .table-wrapper {
-      overflow-x: auto;
     }
   }
 }

@@ -47,11 +47,11 @@
         <!-- Header -->
         <ng-template pTemplate="header">
           <tr>
-            <th style="width:3%">No:</th>
-            <th style="width:30%">Kategori</th>
+            <!-- <th style="width:3%">No:</th> -->
+            <th style="width:5%">Sıra</th> 
+            <th style="width:20%">Kategori</th>
             <th style="width:15%">Slug</th>
             <th style="width:25%">Açıklama</th>
-            <th style="width:8%">Sıra</th>
             <th style="width:10%;text-align:center">Durum</th>
             <th style="width:12%;text-align:center">İşlemler</th>
           </tr>
@@ -60,13 +60,14 @@
         <!-- Body -->
         <ng-template pTemplate="body" let-rowNode let-rowData="rowData">
           <tr>
-            <td>
+            <!-- <td>
               <div class="category-cell">
                 @if (rowNode.level === 0) {
                 <span class="category-index">{{ rowData.displayNumber }}</span>
                 }
               </div>
-            </td>
+            </td> -->
+            <td><span class="category-order">{{ rowData.displayOrder }}</span></td>
             <td>
               <div class="category-info">
                 <p-treetable-toggler [rowNode]="rowNode"></p-treetable-toggler>
@@ -78,7 +79,6 @@
             </td>
             <td><span class="category-slug">{{ rowData.slug }}</span></td>
             <td><span class="category-desc">{{ rowData.description || '-' }}</span></td>
-            <td><span class="category-order">{{ rowData.displayOrder }}</span></td>
             <td>
               <span class="category-tag">
                 <i [matBadge]="rowData.subCategories?.length" container-offset="12px"

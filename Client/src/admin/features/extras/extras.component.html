@@ -53,14 +53,14 @@
         <!-- Header -->
         <ng-template pTemplate="header">
           <tr>
-            <th class="col-name">Hizmet Adı</th>
-            <th class="col-price">Fiyat</th>
-            <th class="col-category">Kategori</th>
-            <th class="col-price-type">Fiyat Tipi</th>
             <th class="col-order" pSortableColumn="displayOrder">
               Sıra
               <p-sortIcon field="displayOrder"></p-sortIcon>
             </th>
+            <th class="col-name">Hizmet Adı</th>
+            <th class="col-price">Fiyat</th>
+            <th class="col-category">Kategori</th>
+            <th class="col-price-type">Fiyat Tipi</th>
             <th class="col-recommended">Önerilen</th>
             <th class="col-stock">Stok</th>
             <th class="col-status">Durum</th>
@@ -71,9 +71,10 @@
         <!-- Body -->
         <ng-template pTemplate="body" let-extra>
           <tr [ngClass]="{ 'inactive-row': !extra.isActive }">
+            <td class="extra-order">{{ extra.displayOrder }}</td>
             <td class="extra-name">
               <div class="name-wrapper">
-                <i [ngClass]="extra.icon || 'ri-service-line'"></i>
+                <!-- <i [ngClass]="extra.icon || 'ri-service-line'"></i> -->
                 <span>{{ extra.name }}</span>
               </div>
             </td>
@@ -88,7 +89,6 @@
                 {{ getPriceTypeLabel(extra.priceType) }}
               </span>
             </td>
-            <td class="extra-order">{{ extra.displayOrder }}</td>
             <td class="extra-recommended">
               @if (extra.isRecommended) {
               <i class="ri-star-fill recommended-icon"></i>

@@ -1,23 +1,27 @@
 // reservations.component.ts
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { finalize } from 'rxjs/operators';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
 import { ReservationService } from '../../core/services/reservation.service';
 import { ReservationStateService } from '../../core/services/state-services/reservation-state.service';
 import { CustomConfirmDialogService } from '../../shared/services/custom-confirm-dialog.service';
 import { Reservation } from '../../core/models/reservations/reservation.model';
 import { BreadCrumbModel } from '../../core/models/breadcrumb';
+import { ReservationStats } from '../../core/models/reservations/reservation-stats.model';
 import { TableModule, TablePageEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { CurrencyPipe, DatePipe, NgIf } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
-import { ReservationStats } from '../../core/models/reservations/reservation-stats.model';
+
+type ReservationStatusKey = 'PendingPayment' | 'Confirmed' | 'Active' | 'Completed' | 'Cancelled' | 'Expired' | 'NoShow';
+type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
 
 @Component({
   selector: 'app-reservations',
@@ -39,6 +43,7 @@ import { ReservationStats } from '../../core/models/reservations/reservation-sta
   encapsulation: ViewEncapsulation.Emulated
 })
 export class ReservationsComponent implements OnInit {
+  // ==================== SERVİSLER ====================
   private reservationService = inject(ReservationService);
   private stateService = inject(ReservationStateService);
   private messageService = inject(MessageService);
@@ -46,12 +51,11 @@ export class ReservationsComponent implements OnInit {
   private breadcrumbService = inject(BreadcrumbService);
   private router = inject(Router);
 
-  // Signals
+  // ==================== STATE SİNYALLERİ ====================
   readonly reservations = signal<Reservation[]>([]);
   readonly totalCount = signal<number>(0);
   readonly isLoading = signal<boolean>(false);
 
-  // State Signals
   readonly filterSearch = this.stateService.filterSearch;
   readonly selectedStatus = this.stateService.selectedStatus;
   readonly pageIndex = this.stateService.pageIndex;
@@ -62,7 +66,7 @@ export class ReservationsComponent implements OnInit {
   readonly stats = signal<ReservationStats | null>(null);
   readonly isLoadingStats = signal<boolean>(false);
 
-  // ✅ Tip belirtildi
+  // ==================== SABİTLER / SEÇENEKLER ====================
   readonly statusOptions: { label: string; value: string | null }[] = [
     { label: 'Tümü', value: null },
     { label: 'Ödeme Bekliyor', value: 'PendingPayment' },
@@ -70,40 +74,79 @@ export class ReservationsComponent implements OnInit {
     { label: 'Aktif (Teslim Edildi)', value: 'Active' },
     { label: 'Tamamlandı', value: 'Completed' },
     { label: 'Süresi Doldu', value: 'Expired' },
-    { label: 'Gelmedi (NoShow)', value: 'NoShow' },
     { label: 'İptal Edildi', value: 'Cancelled' }
   ];
+
+  readonly statusLabels: Record<ReservationStatusKey, string> = {
+    PendingPayment: 'Ödeme Bekliyor',
+    Confirmed: 'Onaylandı',
+    Active: 'Kirada',
+    Completed: 'Tamamlandı',
+    Cancelled: 'İptal Edildi',
+    Expired: 'Süresi Doldu',
+    NoShow: 'Gelmedi'
+  };
+
+  readonly statusSeverities: Record<ReservationStatusKey, TagSeverity> = {
+    PendingPayment: 'warn',
+    Confirmed: 'info',
+    Active: 'info',
+    Completed: 'success',
+    Cancelled: 'danger',
+    Expired: 'secondary',
+    NoShow: 'danger'
+  };
 
   readonly breadcrumbs = signal<BreadCrumbModel[]>([
     { title: 'Rezervasyonlar', url: '/admin/reservations', icon: 'ri-calendar-check-line', isActive: true }
   ]);
 
+  // ✅ FIX #7: computed ile stats sayıları
+  readonly confirmedCount = computed(() => this.getStatusCount('Confirmed'));
+  readonly pendingPaymentCount = computed(() => this.getStatusCount('PendingPayment'));
+  readonly activeCount = computed(() => this.getStatusCount('Active'));
+
+  // ==================== LIFECYCLE ====================
   ngOnInit(): void {
     this.breadcrumbService.reset(this.breadcrumbs());
     this.loadStats();
     this.loadReservations();
   }
 
+  // ==================== VERİ YÜKLEME ====================
   loadReservations(): void {
     this.isLoading.set(true);
     const params = this.stateService.filterParams();
 
-    this.reservationService.getAll(params).subscribe({
+    // ✅ FIX #1: finalize ile isLoading her durumda false
+    this.reservationService.getAll(params).pipe(
+      finalize(() => this.isLoading.set(false))
+    ).subscribe({
       next: (res) => {
         if (res.isSuccessful && res.data) {
           this.reservations.set(res.data.items || []);
           this.totalCount.set(res.data.totalCount || 0);
+        } else {
+          // ✅ FIX #5: isSuccessful false ise sessiz kalma
+          this.reservations.set([]);
+          this.totalCount.set(0);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Hata',
+            detail: res.errorMessages?.[0] || 'Rezervasyonlar yüklenemedi.'
+          });
         }
       },
-      error: (err) => {
+      error: () => {
+        this.reservations.set([]);
+        this.totalCount.set(0);
         this.messageService.add({
           severity: 'error',
           summary: 'Hata',
           detail: 'Rezervasyonlar yüklenemedi.'
         });
-        console.error(err);
-      },
-      complete: () => this.isLoading.set(false)
+        // ✅ FIX #4: console.error kaldırıldı
+      }
     });
   }
 
@@ -123,43 +166,38 @@ export class ReservationsComponent implements OnInit {
       this.pageSize.set(newPageSize);
       this.pageIndex.set(1);
     } else {
-      this.pageIndex.set(event.first / event.rows + 1);
+      // ✅ FIX #6: Math.floor ile float riski kaldırıldı
+      this.pageIndex.set(Math.floor(event.first / event.rows) + 1);
     }
     this.loadReservations();
   }
 
-  onSort(event: any): void {
+  onSort(event: { field?: string; order?: number }): void {
     if (event.field) {
       this.sortField.set(event.field);
-      this.sortOrder.set(event.order);
+      this.sortOrder.set(event.order ?? -1);
       this.stateService.resetPage();
       this.loadReservations();
     }
   }
 
-  getStatusSeverity(status: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
-    switch (status) {
-      case 'PendingPayment': return 'warn';
-      case 'Confirmed': return 'info';
-      case 'Active': return 'success';
-      case 'Completed': return 'success';
-      case 'Expired': return 'secondary';
-      case 'NoShow': return 'danger';
-      case 'Cancelled': return 'danger';
-      default: return 'secondary';
-    }
+  // ==================== DURUM ÇÖZÜMLEME ====================
+  // ✅ FIX #8: gereksiz switch kaldırıldı
+  resolveStatus(res: Reservation): ReservationStatusKey {
+    return res.status as ReservationStatusKey;
   }
 
-  getStatusLabel(status: string): string {
-    const opt = this.statusOptions.find(o => o.value === status);
-    return opt ? opt.label : status;
+  getReservationStatusLabel(res: Reservation): string {
+    const status = this.resolveStatus(res);
+    return this.statusLabels[status] || status;
   }
 
-  /**
- * İstatistik kartları için durum sayısını hesaplar.
- * NOT: Şu an sadece o anki sayfadaki (reservations()) verileri sayar.
- * Tüm sayfalar için backend'de bir "stats" endpoint'i gerekir.
- */
+  getReservationStatusSeverity(res: Reservation): TagSeverity {
+    const status = this.resolveStatus(res);
+    return this.statusSeverities[status] || 'secondary';
+  }
+
+  // ==================== İSTATİSTİK ====================
   getStatusCount(status: string): number {
     const s = this.stats();
     if (!s) return 0;
@@ -176,27 +214,34 @@ export class ReservationsComponent implements OnInit {
     }
   }
 
-
   loadStats(): void {
     this.isLoadingStats.set(true);
-    this.reservationService.getStats().subscribe({
+    // ✅ FIX #2: finalize ile isLoadingStats her durumda false
+    this.reservationService.getStats().pipe(
+      finalize(() => this.isLoadingStats.set(false))
+    ).subscribe({
       next: (res) => {
         if (res.isSuccessful && res.data) {
           this.stats.set(res.data);
         }
       },
-      error: (err) => {
-        console.error('Stats yüklenemedi:', err);
-      },
-      complete: () => this.isLoadingStats.set(false)
+      error: () => {
+        // ✅ FIX #4: console.error kaldırıldı, sessizce geç
+      }
     });
   }
 
+  // ==================== NAVİGASYON ====================
   navigateToDetail(reservation: Reservation): void {
     this.router.navigate(['/admin/reservations/detail', reservation.id]);
   }
 
-  // ✅ CustomConfirmDialogService kullanıldı
+  // ==================== İPTAL ====================
+  canCancel(res: Reservation): boolean {
+    const status = this.resolveStatus(res);
+    return status === 'PendingPayment' || status === 'Confirmed';
+  }
+
   cancelReservation(reservation: Reservation): void {
     this.confirmDialog.showConfirm(
       'Rezervasyon İptali',
@@ -211,6 +256,14 @@ export class ReservationsComponent implements OnInit {
                 detail: 'Rezervasyon iptal edildi.'
               });
               this.loadReservations();
+              this.loadStats();
+            } else {
+              // ✅ FIX #11: isSuccessful false ise kullanıcıya bilgi ver
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Hata',
+                detail: res.errorMessages?.[0] || 'İptal edilemedi.'
+              });
             }
           },
           error: (err) => {

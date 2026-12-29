@@ -1,22 +1,45 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
-import { RentalService } from '../../core/services/rental.service';
-import { BreadcrumbService } from '../../core/services/breadcrumb.service';
-import { MessageService } from 'primeng/api';
-import { Router } from '@angular/router';
-import { Rental } from '../../core/models/rental/rental.model';
-import { BreadCrumbModel } from '../../core/models/breadcrumb';
-import { SortIcon, TableModule, TablePageEvent } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
+// rentals.component.ts
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+  ViewEncapsulation
+} from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { finalize } from 'rxjs/operators';
+import { TableModule, TablePageEvent } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
 
+import { RentalService } from '../../core/services/rental.service';
+import { RentalStateService } from '../../core/services/state-services/rental-state.service';
+import { BreadcrumbService } from '../../core/services/breadcrumb.service';
+import { Rental } from '../../core/models/rental/rental.model';
+import { BreadCrumbModel } from '../../core/models/breadcrumb';
+import { RentalStatsModel } from '../../core/models/rental/rental-stats.model';
+
+type RentalStatusKey = 'Pending' | 'Active' | 'Completed' | 'Cancelled' | 'Overdue';
+type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
+
+interface RentalWithInspection extends Rental {
+  hasPickupInspection?: boolean;
+  pickupInspection?: unknown | null;
+  billablePrice?: number | null;
+}
+
 @Component({
   selector: 'app-rentals',
+  standalone: true,
   imports: [
     TagModule,
     CurrencyPipe,
@@ -28,7 +51,6 @@ import { TooltipModule } from 'primeng/tooltip';
     CardModule,
     InputTextModule,
     TooltipModule
-
   ],
   templateUrl: './rentals.component.html',
   styleUrl: './rentals.component.scss',
@@ -36,33 +58,58 @@ import { TooltipModule } from 'primeng/tooltip';
   encapsulation: ViewEncapsulation.Emulated
 })
 export class RentalsComponent implements OnInit {
-  private rentalService = inject(RentalService);
-  private breadcrumbService = inject(BreadcrumbService);
-  private messageService = inject(MessageService);
-  private router = inject(Router);
+  private readonly rentalService = inject(RentalService);
+  private readonly stateService = inject(RentalStateService);
+  private readonly breadcrumbService = inject(BreadcrumbService);
+  private readonly messageService = inject(MessageService);
+  private readonly router = inject(Router);
 
-  // ==================== STATE ====================
-  readonly rentals = signal<Rental[]>([]);
+  readonly rentals = signal<RentalWithInspection[]>([]);
   readonly totalCount = signal<number>(0);
   readonly isLoading = signal<boolean>(false);
 
-  // Filtreler
-  readonly filterSearch = signal<string>('');
-  readonly filterStatus = signal<string | null>(null);
-  readonly pageIndex = signal<number>(1);
-  readonly pageSize = signal<number>(10);
-  readonly sortField = signal<string>('createdAt');
-  readonly sortOrder = signal<number>(-1);
+  readonly stats = signal<RentalStatsModel | null>(null);
+  readonly isLoadingStats = signal<boolean>(false);
 
-  // Statü seçenekleri
-  readonly statusOptions = [
+  readonly filterSearch = this.stateService.filterSearch;
+  readonly selectedStatus = this.stateService.selectedStatus;
+  readonly pageIndex = this.stateService.pageIndex;
+  readonly pageSize = this.stateService.pageSize;
+  readonly sortField = this.stateService.sortField;
+  readonly sortOrder = this.stateService.sortOrder;
+
+  readonly statusOptions: { label: string; value: string | null }[] = [
     { label: 'Tümü', value: null },
+    { label: 'Bekliyor', value: 'Pending' },
     { label: 'Aktif', value: 'Active' },
+    { label: 'Gecikmiş İade', value: 'Overdue' },
     { label: 'Tamamlandı', value: 'Completed' },
-    { label: 'İptal Edildi', value: 'Cancelled' },
+    { label: 'İptal Edildi', value: 'Cancelled' }
   ];
 
-  // Breadcrumb
+  private readonly statusLabels: Record<RentalStatusKey, string> = {
+    Pending: 'Bekliyor',
+    Active: 'Aktif',
+    Completed: 'Tamamlandı',
+    Cancelled: 'İptal Edildi',
+    Overdue: 'Gecikmiş İade'
+  };
+
+  private readonly statusSeverities: Record<RentalStatusKey, TagSeverity> = {
+    Pending: 'warn',
+    Active: 'info',
+    Completed: 'success',
+    Cancelled: 'danger',
+    Overdue: 'danger'
+  };
+
+  // ✅ FIX #5: computed ile stats sayıları
+  readonly pendingCount = computed(() => this.getStatusCount('Pending'));
+  readonly activeCount = computed(() => this.getStatusCount('Active'));
+  readonly completedCount = computed(() => this.getStatusCount('Completed'));
+  readonly overdueCount = computed(() => this.getStatusCount('Overdue'));
+  readonly cancelledCount = computed(() => this.getStatusCount('Cancelled'));
+
   readonly breadcrumbs = signal<BreadCrumbModel[]>([
     {
       title: 'Anlık Kiralamalar',
@@ -74,88 +121,118 @@ export class RentalsComponent implements OnInit {
 
   ngOnInit(): void {
     this.breadcrumbService.reset(this.breadcrumbs());
+    this.loadStats();
     this.loadRentals();
   }
 
-  // ==================== LOAD ====================
   loadRentals(): void {
     this.isLoading.set(true);
+    const params = this.stateService.filterParams();
 
-    const params = {
-      pageNumber: this.pageIndex(),
-      pageSize: this.pageSize(),
-      searchTerm: this.filterSearch() || null,
-      status: this.filterStatus(),
-      sort: this.getSortParam(),
-    };
-
-    this.rentalService.getAll(params).subscribe({
+    // ✅ FIX #1: finalize ile isLoading her durumda false
+    this.rentalService.getAll(params).pipe(
+      finalize(() => this.isLoading.set(false))
+    ).subscribe({
       next: (res) => {
-        console.log( res.data?.items);
-        
         if (res.isSuccessful && res.data) {
-          this.rentals.set(res.data.items || []);
+          this.rentals.set((res.data.items as RentalWithInspection[]) || []);
           this.totalCount.set(res.data.totalCount || 0);
+        } else {
+          this.rentals.set([]);
+          this.totalCount.set(0);
         }
       },
-      error: (err) => {
+      error: () => {
+        this.rentals.set([]);
+        this.totalCount.set(0);
         this.messageService.add({
           severity: 'error',
           summary: 'Hata',
           detail: 'Kiralamalar yüklenemedi.'
         });
-        console.error(err);
-      },
-      complete: () => this.isLoading.set(false)
+      }
     });
   }
 
-  private getSortParam(): string {
-    // Backend'deki RentalSortingHelper'a göre
-    const field = this.sortField();
-    const order = this.sortOrder() === 1 ? 'asc' : 'desc';
-    return `${field}${order}`;
+  // ==================== İSTATİSTİK ====================
+  loadStats(): void {
+    this.isLoadingStats.set(true);
+    // ✅ FIX #2: finalize ile isLoadingStats her durumda false
+    this.rentalService.getStats().pipe(
+      finalize(() => this.isLoadingStats.set(false))
+    ).subscribe({
+      next: (res) => {
+        if (res.isSuccessful && res.data) {
+          this.stats.set(res.data);
+        }
+      },
+      error: () => {
+        // ✅ FIX #3: console.error kaldırıldı, sessizce geç
+      }
+    });
   }
 
-  // ==================== FILTERS ====================
+  getStatusCount(status: RentalStatusKey | string): number {
+    const s = this.stats();
+    if (!s) return 0;
+
+    switch (status) {
+      case 'Pending': return s.pendingCount ?? 0;
+      case 'Active': return s.activeCount ?? 0;
+      case 'Overdue': return s.overdueCount ?? 0;
+      case 'Completed': return s.completedCount ?? 0;
+      case 'Cancelled': return s.cancelledCount ?? 0;
+      default: return 0;
+    }
+  }
+
+  // ==================== FİLTRE / SAYFALAMA / SIRALAMA ====================
   onFilterChange(): void {
-    this.pageIndex.set(1);
+    this.stateService.resetPage();
     this.loadRentals();
   }
 
   onResetFilters(): void {
-    this.filterSearch.set('');
-    this.filterStatus.set(null);
-    this.sortField.set('createdAt');
-    this.sortOrder.set(-1);
-    this.pageIndex.set(1);
+    this.stateService.resetFilters();
     this.loadRentals();
   }
 
-  // ==================== PAGINATION ====================
   onPageChange(event: TablePageEvent): void {
     const newPageSize = event.rows;
-
     if (newPageSize !== this.pageSize()) {
       this.pageSize.set(newPageSize);
       this.pageIndex.set(1);
     } else {
-      this.pageIndex.set(event.first / event.rows + 1);
+      this.pageIndex.set(Math.floor(event.first / event.rows) + 1);
     }
     this.loadRentals();
   }
 
-  onSort(event: any): void {
+  onSort(event: { field?: string; order?: number }): void {
     if (event.field) {
       this.sortField.set(event.field);
-      this.sortOrder.set(event.order);
-      this.pageIndex.set(1);
+      this.sortOrder.set(event.order ?? -1);
+      this.stateService.resetPage();
       this.loadRentals();
     }
   }
 
+  // ==================== DURUM ÇÖZÜMLEME ====================
+  private resolveStatus(rental: RentalWithInspection): RentalStatusKey {
+    return rental.status as RentalStatusKey;
+  }
 
-  // ==================== NAVIGATION ====================
+  getRentalStatusLabel(rental: RentalWithInspection): string {
+    const status = this.resolveStatus(rental);
+    return this.statusLabels[status] || status;
+  }
+
+  getRentalStatusSeverity(rental: RentalWithInspection): TagSeverity {
+    const status = this.resolveStatus(rental);
+    return this.statusSeverities[status] || 'secondary';
+  }
+
+  // ==================== NAVİGASYON ====================
   navigateToDetail(rental: Rental): void {
     this.router.navigate(['/admin/rentals/detail', rental.id]);
   }
@@ -164,23 +241,26 @@ export class RentalsComponent implements OnInit {
     this.router.navigate(['/admin/rentals/create']);
   }
 
-  // ==================== HELPERS ====================
-  getStatusSeverity(status: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
-    switch (status) {
-      case 'Active': return 'info';
-      case 'Completed': return 'success';
-      case 'Cancelled': return 'danger';
-      default: return 'secondary';
-    }
+  getPriceTooltip(rental: RentalWithInspection): string {
+    if (!this.hasPriceDifference(rental)) return '';
+    const planned = rental.totalPrice;
+    const diff = this.getPriceDifference(rental);
+    const sign = diff > 0 ? '+' : '';
+    return `Planlanan: ${planned.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })} | Fark: ${sign}${diff.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}`;
   }
 
-  getStatusLabel(status: string): string {
-    const labels: Record<string, string> = {
-      'Active': 'Aktif',
-      'Completed': 'Tamamlandı',
-      'Cancelled': 'İptal Edildi',
-    };
-    return labels[status] || status;
+
+  getDisplayPrice(rental: RentalWithInspection): number {
+    return rental.billablePrice ?? rental.totalPrice;
   }
 
+  hasPriceDifference(rental: RentalWithInspection): boolean {
+    if (rental.billablePrice == null) return false;
+    return Math.abs(rental.billablePrice - rental.totalPrice) > 0.01;
+  }
+
+  getPriceDifference(rental: RentalWithInspection): number {
+    if (rental.billablePrice == null) return 0;
+    return rental.billablePrice - rental.totalPrice;
+  }
 }

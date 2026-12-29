@@ -51,4 +51,5 @@ export interface VehicleModelFilterParams {
   minStock?: number | null;
   maxStock?: number | null;
   sort?: string | null;
+  isActive?: boolean
 }

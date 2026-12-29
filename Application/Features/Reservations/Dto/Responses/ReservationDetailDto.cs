@@ -1,3 +1,5 @@
+using Application.Features.Rentals.Dto;
+
 namespace Application.Features.Reservations.Dto.Responses;
 
 public sealed record ReservationDetailDto(
@@ -72,6 +74,9 @@ public sealed record ReservationDetailDto(
     // Notlar
     string? Notes,
     string? AdminNotes,
+
+    InspectionDto? PickupInspection,
+    InspectionDto? ReturnInspection,
 
     DateTimeOffset CreatedAt
 );

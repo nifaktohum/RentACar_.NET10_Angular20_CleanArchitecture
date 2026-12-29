@@ -25,6 +25,9 @@ public sealed class PayFullPaymentCommandValidator : AbstractValidator<PayFullPa
 
     RuleFor(x => x.FullPaymentId)
         .NotEmpty().WithMessage("Tam ödeme ID zorunludur!");
+
+    RuleFor(x => x.FullPaymentId)
+        .MaximumLength(100).WithMessage("Tam ödeme ID en fazla 100 karakter olabilir!");
   }
 }
 
@@ -44,15 +47,18 @@ public sealed class PayFullPaymentCommandHandler(
       var reservation = await _reservationRepo.GetFirstAsync(spec, _token);
 
       if (reservation == null)
-        return Result<bool>.Failure("Rezervasyon bulunamadı!");
+        return Result<bool>.Failure(404, "Rezervasyon bulunamadı!");
 
       // 2. User ID
       var userId = _userRepo.GetCurrentUserId();
       if (userId == Guid.Empty) userId = Guid.Parse(_config["SeedData:AdminUserId"]!);
 
       // 3. Domain metodunu çağır
-      // İçeride: Status == Confirmed kontrolü, Depozito ödenmiş mi kontrolü, 
-      // 24 saatlik süre dolmuş mu kontrolü ve FullPaymentPaid = true ataması var.
+      // İçeride:
+      // - Status == PendingPayment veya Confirmed kontrolü
+      // - 15 dk / 24 saat süre kontrolü
+      // - FullPaymentPaid = true ataması
+      // - PendingPayment ise depozito aşaması atlanır (DepositPaid = true)
       reservation.MarkFullPaymentPaid(_req.FullPaymentId, userId);
 
       // 4. Kaydet
@@ -63,11 +69,11 @@ public sealed class PayFullPaymentCommandHandler(
     }
     catch (DomainValidationException _ex)
     {
-      return Result<bool>.Failure(_ex.Message);
+      return Result<bool>.Failure(400, _ex.Message);
     }
     catch (Exception _ex)
     {
-      return Result<bool>.Failure($"Beklenmeyen hata: {_ex.Message}");
+      return Result<bool>.Failure(500, $"Beklenmeyen hata: {_ex.Message}");
     }
   }
 }

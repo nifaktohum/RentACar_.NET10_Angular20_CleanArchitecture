@@ -1,0 +1,72 @@
+// shared/components/signature-pad/signature-pad.component.scss
+
+:host {
+  display: block;
+}
+
+.signature-pad-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.signature-canvas-container {
+  position: relative;
+  border: 2px dashed var(--admin-border, #e2e8f0);
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--admin-accent, #38bdf8);
+  }
+
+  .signature-canvas {
+    display: block;
+    width: 100%;
+    touch-action: none; // mobilde çizerken sayfanın kaymasını engeller
+    cursor: crosshair;
+    background: transparent;
+
+    &.locked {
+      cursor: not-allowed;
+    }
+  }
+
+  .signature-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    color: var(--admin-text-muted, #94a3b8);
+    font-size: 0.85rem;
+    pointer-events: none;
+    user-select: none;
+
+    i {
+      font-size: 1.6rem;
+      opacity: 0.7;
+    }
+
+    &.readonly-hint {
+      i {
+        font-size: 1.4rem;
+      }
+      font-style: italic;
+    }
+  }
+}
+
+.signature-pad-wrapper.readonly .signature-canvas-container {
+  border-style: solid;
+  background: #f8fafc;
+}
+
+.signature-actions {
+  display: flex;
+  justify-content: flex-end;
+}

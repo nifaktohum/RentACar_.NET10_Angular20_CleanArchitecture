@@ -1,4 +1,4 @@
-<!-- rentals-list.component.html -->
+<!-- rentals.component.html -->
 <div class="rentals-container">
   <p-card>
     <!-- Header -->
@@ -8,33 +8,73 @@
         <p>Şubeden anlık yapılan araç kiralamalarını yönetin.</p>
       </div>
       <div class="header-right">
-        <p-button label="Yeni Kiralama" icon="ri-add-line" [raised]="true" (onClick)="navigateToCreate()"></p-button>
+        <p-button label="Yeni Kiralama" icon="ri-add-line" [raised]="true" (onClick)="navigateToCreate()" />
         <p-button severity="contrast" icon="ri-reset-left-fill" pTooltip="Yenile" tooltipPosition="top"
-          (onClick)="loadRentals()" [loading]="isLoading()"></p-button>
+          (onClick)="loadRentals()" [loading]="isLoading()" />
       </div>
     </div>
+
+    <!-- İSTATİSTİK KARTLARI -->
+    <div class="stats-grid">
+      <div class="stat-card stat-total">
+        <div class="stat-icon"><i class="ri-calendar-line"></i></div>
+        <div class="stat-content">
+          <span class="stat-label">Toplam Kiralama</span>
+          <span class="stat-value">{{ totalCount() }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card stat-pending">
+        <div class="stat-icon"><i class="ri-time-line"></i></div>
+        <div class="stat-content">
+          <span class="stat-label">Bekleyen</span>
+          <span class="stat-value">{{ pendingCount() }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card stat-active">
+        <div class="stat-icon"><i class="ri-car-line"></i></div>
+        <div class="stat-content">
+          <span class="stat-label">Aktif Kiralama</span>
+          <span class="stat-value">{{ activeCount() }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card stat-completed">
+        <div class="stat-icon"><i class="ri-checkbox-circle-line"></i></div>
+        <div class="stat-content">
+          <span class="stat-label">Tamamlanan</span>
+          <span class="stat-value">{{ completedCount() }}</span>
+        </div>
+      </div>
+    </div>
+
 
     <!-- Filtreler -->
     <div class="filter-section">
       <div class="filter-row">
         <div class="filter-field">
-          <label>Ara</label>
-          <input pInputText [(ngModel)]="filterSearch" (ngModelChange)="onFilterChange()"
-            placeholder="Kiralama no, müşteri..." class="filter-input" />
+          <label for="rentalSearch">Ara</label>
+          <input id="rentalSearch" pInputText [ngModel]="filterSearch()"
+            (ngModelChange)="filterSearch.set($event); onFilterChange()" placeholder="Kiralama no, müşteri..."
+            class="filter-input" />
         </div>
+
         <div class="filter-field">
-          <label>Durum</label>
-          <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="filterStatus"
-            (ngModelChange)="onFilterChange()" placeholder="Durum Seç" [showClear]="true" class="filter-select">
-          </p-select>
+          <label for="rentalStatus">Durum</label>
+          <p-select inputId="rentalStatus" [options]="statusOptions" optionLabel="label" optionValue="value"
+            [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event); onFilterChange()"
+            placeholder="Durum Seç" [showClear]="true" class="filter-select" />
         </div>
+
         <div class="filter-field filter-reset">
-          <p-button icon="ri-filter-off-line" severity="secondary" [raised]="true"
-            (onClick)="onResetFilters()"></p-button>
+          <p-button icon="ri-filter-off-line" severity="secondary" [raised]="true" pTooltip="Filtreleri Temizle"
+            tooltipPosition="top" (onClick)="onResetFilters()" />
         </div>
+
         <div class="filter-field filter-count">
           <label>Toplam</label>
-          <p-button severity="contrast" [raised]="true" class="count-badge">{{ totalCount() }}</p-button>
+          <span class="count-pill">{{ totalCount() }}</span>
         </div>
       </div>
     </div>
@@ -42,26 +82,26 @@
     <!-- Tablo -->
     <div class="table-wrapper">
       <p-table [value]="rentals()" [lazy]="true" [paginator]="true" [rows]="pageSize()" [totalRecords]="totalCount()"
-        [loading]="isLoading()" [rowsPerPageOptions]="[5, 10, 20, 50]" [tableStyle]="{ width: '100%' }"
-        [sortField]="sortField()" [sortOrder]="sortOrder()" (onSort)="onSort($event)" (onPage)="onPageChange($event)"
-        dataKey="id" currentPageReportTemplate="Toplam {totalRecords} kiralamadan {first} - {last} arası gösteriliyor"
-        showCurrentPageReport="true">
-
+        [loading]="isLoading()" [rowsPerPageOptions]="[5, 10, 20, 50]"
+        [tableStyle]="{ width: '100%', minWidth: '980px' }" [sortField]="sortField()" [sortOrder]="sortOrder()"
+        (onSort)="onSort($event)" (onPage)="onPageChange($event)" dataKey="id"
+        currentPageReportTemplate="Toplam {totalRecords} kiralamadan {first} - {last} arası gösteriliyor"
+        [showCurrentPageReport]="true">
         <ng-template pTemplate="header">
           <tr>
             <th class="col-rental-no" pSortableColumn="rentalNumber">
-              Kiralama No <p-sortIcon field="rentalNumber"></p-sortIcon>
+              Kiralama No <p-sortIcon field="rentalNumber" />
             </th>
             <th class="col-customer" pSortableColumn="customerFullName">
-              Müşteri <p-sortIcon field="customerFullName"></p-sortIcon>
+              Müşteri <p-sortIcon field="customerFullName" />
             </th>
             <th class="col-vehicle">Araç</th>
             <th class="col-dates" pSortableColumn="startDate">
-              Tarih Aralığı <p-sortIcon field="startDate"></p-sortIcon>
+              Tarih Aralığı <p-sortIcon field="startDate" />
             </th>
             <th class="col-days">Gün</th>
-            <th class="col-price" pSortableColumn="totalPrice">
-              Toplam Fiyat <p-sortIcon field="totalPrice"></p-sortIcon>
+            <th class="col-price" pSortableColumn="billablePrice">
+              Toplam F. <p-sortIcon field="billablePrice" />
             </th>
             <th class="col-status">Durum</th>
             <th class="col-payment">Ödeme</th>
@@ -78,12 +118,16 @@
             <td class="col-customer">
               <div class="customer-info">
                 <div class="customer-avatar"><i class="ri-user-line"></i></div>
-                <span class="customer-name">{{ rental.customerFullName }}</span>
+                <span class="customer-name" [pTooltip]="rental.customerFullName" tooltipPosition="top">
+                  {{ rental.customerFullName }}
+                </span>
               </div>
             </td>
 
             <td class="col-vehicle">
-              <span class="vehicle-info">{{ rental.vehicleInfo }}</span>
+              <span class="vehicle-info" [pTooltip]="rental.vehicleInfo" tooltipPosition="top">
+                {{ rental.vehicleInfo }}
+              </span>
             </td>
 
             <td class="col-dates">
@@ -99,11 +143,20 @@
             </td>
 
             <td class="col-price">
-              <span class="price-value">{{ rental.totalPrice | currency:'TRY':'₺':'1.0-2' }}</span>
+              <div class="price-cell">
+                @if (hasPriceDifference(rental)) {
+                <span class="price-diff-badge" [pTooltip]="getPriceTooltip(rental)" tooltipPosition="top">
+                  <i class="ri-information-line"></i>
+                </span>
+                }
+                <span class="price-value">
+                  {{ getDisplayPrice(rental) | currency:'TRY':'₺':'1.0-2' }}
+                </span>
+              </div>
             </td>
 
             <td class="col-status">
-              <p-tag [value]="getStatusLabel(rental.status)" [severity]="getStatusSeverity(rental.status)"></p-tag>
+              <p-tag [value]="getRentalStatusLabel(rental)" [severity]="getRentalStatusSeverity(rental)" />
             </td>
 
             <td class="col-payment">
@@ -123,8 +176,7 @@
             <td class="col-actions">
               <div class="action-buttons">
                 <button pButton type="button" class="p-button-text p-button-rounded btn-detail" icon="ri-eye-line"
-                  pTooltip="Detay" tooltipPosition="top" (click)="navigateToDetail(rental)">
-                </button>
+                  pTooltip="Detay" tooltipPosition="top" (click)="navigateToDetail(rental)"></button>
               </div>
             </td>
           </tr>

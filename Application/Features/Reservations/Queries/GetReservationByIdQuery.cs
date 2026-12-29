@@ -1,8 +1,10 @@
 using Application.Behaviors;
+using Application.Features.Reservations.Dto;
 using Application.Features.Reservations.Dto.Responses;
 using Application.Features.Reservations.Specifications;
 using Domain.Entities.Customers;
 using Domain.Entities.Reservations;
+using Domain.Entities.Reservations.Form;
 using Domain.Repositories;
 using MediatR;
 using TS.Result;
@@ -64,6 +66,12 @@ public sealed class GetReservationByIdQueryHandler(
         FullPaymentPaidAt: reservation.FullPaymentPaidAt,
         FullPaymentId: reservation.FullPaymentId,
 
+        // ---------- iade yöntemi ----------
+        IsDepositRefunded: reservation.IsDepositRefunded,
+        RefundedAmount: reservation.RefundedAmount,
+        ForfeitedAmount: reservation.ForfeitedAmount,
+
+
         // ---------- Durum ve Süreler ----------
         Status: reservation.Status.ToString(),
         PaymentDeadline: reservation.PaymentDeadline,
@@ -87,10 +95,10 @@ public sealed class GetReservationByIdQueryHandler(
         Notes: reservation.Notes,
         AdminNotes: reservation.AdminNotes,
 
-        CreatedAt: reservation.CreatedAt,
-        IsDepositRefunded: reservation.IsDepositRefunded,
-        RefundedAmount: reservation.RefundedAmount,
-        ForfeitedAmount: reservation.ForfeitedAmount
+        PickupInspection: MapInspection(reservation.PickupInspection),
+        ReturnInspection: MapInspection(reservation.ReturnInspection),
+
+        CreatedAt: reservation.CreatedAt
     );
 
     return Result<ReservationDetailDto>.Succeed(dto);
@@ -119,5 +127,37 @@ public sealed class GetReservationByIdQueryHandler(
         PriceType: e.PriceType.ToString(),
         TotalPrice: e.TotalPrice
     )).ToList();
+  }
+
+  private static InspectionDto? MapInspection(VehicleInspection? inspection)
+  {
+    if (inspection is null) return null;
+
+    return new InspectionDto(
+        Id: inspection.Id,
+        Type: inspection.Type.ToString(),
+        Kilometer: inspection.Kilometer,
+        FuelLevel: inspection.FuelLevel,
+        Notes: inspection.Notes,
+        CustomerSignatureBase64: inspection.CustomerSignatureBase64,
+        VideoUrl: inspection.VideoUrl,
+        Damages: inspection.Damages?
+            .Select(d => new DamageDto(
+                d.Location,
+                d.Severity,
+                d.Description,
+                d.PhotoUrl,
+                d.IsPreExisting,
+                d.EstimatedCost))
+            .ToList(),
+        Photos: inspection.Photos?
+            .Select(p => new InspectionPhotoDto(
+                Id: p.Id,
+                p.Category,
+                p.PhotoUrl,
+                p.Caption,
+                p.SortOrder))
+            .ToList()
+    );
   }
 }

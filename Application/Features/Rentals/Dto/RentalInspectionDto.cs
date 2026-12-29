@@ -20,6 +20,7 @@ public sealed record RentalDamageDto(
     decimal? EstimatedCost);
 
 public sealed record RentalPhotoDto(
+    Guid Id,
     string Category,
     string PhotoUrl,
     string? Caption,

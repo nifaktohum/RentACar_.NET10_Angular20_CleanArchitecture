@@ -13,12 +13,12 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 
-import { ReservationStatusEnum } from '../../../../shared/enums/reservation-status';
 import { ReservationDetail } from '../../../core/models/reservations/reservation-detail.model';
 import { ReservationService } from '../../../core/services/reservation.service';
 import { VehicleImageService } from '../../../core/services/vehicle-image.service';
 import { CustomConfirmDialogService } from '../../../shared/services/custom-confirm-dialog.service';
 import { TextareaModule } from 'primeng/textarea';
+import { InspectionSummaryCardComponent } from '../../../shared/components/inspection-summary-card/inspection-summary-card.component';
 
 @Component({
   selector: 'app-reservation-detail',
@@ -36,7 +36,8 @@ import { TextareaModule } from 'primeng/textarea';
     InputTextModule,
     InputNumberModule,
     TooltipModule,
-    TextareaModule
+    TextareaModule,
+    InspectionSummaryCardComponent
 ],
   templateUrl: './reservation-detail.component.html',
   styleUrl: './reservation-detail.component.scss',
@@ -50,26 +51,22 @@ export class ReservationDetailComponent implements OnInit {
   private messageService = inject(MessageService);
   private confirmDialog = inject(CustomConfirmDialogService);
 
-  // Signals
   readonly reservation = signal<ReservationDetail | null>(null);
   readonly isLoading = signal<boolean>(false);
   readonly vehicleImageUrl = signal<string>('assets/no-image.jpg');
 
-  // Dialog State
   readonly displayActionDialog = signal<boolean>(false);
   readonly pendingAction = signal<'deposit' | 'fullPayment' | 'activate' | 'complete' | null>(null);
   readonly isSubmitting = signal<boolean>(false);
 
-  // Inspection Form State
   readonly displayInspectionForm = signal<boolean>(false);
   readonly inspectionMode = signal<'pickup' | 'return'>('pickup');
 
-  // Form Inputs
   paymentIdInput = '';
   returnKilometerInput: number | null = null;
-  actualDateInput = new Date(); // Activate veya Complete için tarih/saat
+  actualDateInput = new Date();
 
-  readonly StatusEnum = ReservationStatusEnum;
+  // ---------------------- // ---------------------- //
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
@@ -114,31 +111,122 @@ export class ReservationDetailComponent implements OnInit {
     });
   }
 
-  openActionDialog(action: 'deposit' | 'fullPayment' | 'activate' | 'complete'): void {
-    // Teslimat veya İade -> Yeni sayfaya yönlendir
-    if (action === 'activate' || action === 'complete') {
-      const mode = action === 'activate' ? 'pickup' : 'return';
-      this.router.navigate(['/admin/inspections', this.reservation()!.id, mode], {
-        queryParams: { type: 'reservation' } // Rezervasyon olduğunu belirt
+  // ==================== GETTER'LAR ====================
+  get hasPickupInspection(): boolean {
+    const res = this.reservation();
+    if (!res) return false;
+    return (res as any).hasPickupInspection ?? (res.pickupInspection != null);
+  }
+
+  get hasReturnInspection(): boolean {
+    const res = this.reservation();
+    if (!res) return false;
+    return (res as any).hasReturnInspection ?? (res.returnInspection != null);
+  }
+
+  /**
+   * Akış durumları:
+   * - pending-payment: Ödeme bekleniyor (depozito veya tam ödeme, hiç ödeme yok)
+   * - pending-deposit: Kapora alındı, tam ödeme bekleniyor (24 saat içinde)
+   * - pending-pickup: Tam ödeme alındı, teslimat bekleniyor
+   * - active: Araç teslim edildi (kirada)
+   * - completed: Araç iade alındı
+   * - cancelled: İptal / Expired / NoShow
+   */
+  get currentFlowState():
+    'pending-payment' | 'pending-deposit' | 'pending-pickup' | 'active' | 'completed' | 'cancelled' | 'other' {
+
+    const res = this.reservation();
+    if (!res) return 'other';
+
+    if (res.status === 'Cancelled' || res.status === 'Expired' || res.status === 'NoShow') {
+      return 'cancelled';
+    }
+    if (res.status === 'Completed' || this.hasReturnInspection) {
+      return 'completed';
+    }
+    if (res.status === 'PendingPayment') {
+      return 'pending-payment';
+    }
+
+    // Confirmed veya Active
+    if (this.hasPickupInspection) {
+      return 'active';
+    }
+
+    // Confirmed ama pickup yok
+    if (res.fullPaymentPaid) {
+      return 'pending-pickup';
+    }
+
+    // Confirmed ama fullPaymentPaid false -> kapora alındı, tam ödeme bekleniyor
+    if (res.depositPaid) {
+      return 'pending-deposit';
+    }
+
+    // Confirmed ama hiç ödeme yok (beklenmez ama fallback)
+    return 'pending-payment';
+  }
+
+  get displayStatusLabel(): string {
+    switch (this.currentFlowState) {
+      case 'pending-payment': return 'Ödeme Bekliyor';
+      case 'pending-deposit': return 'Kapora Alındı';
+      case 'pending-pickup': return 'Teslimata Hazır';
+      case 'active': return 'Kirada';
+      case 'completed': return 'Tamamlandı';
+      case 'cancelled': return this.getStatusLabel(this.reservation()?.status || '');
+      default: return this.getStatusLabel(this.reservation()?.status || '');
+    }
+  }
+
+  get displayStatusSeverity(): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    switch (this.currentFlowState) {
+      case 'pending-payment': return 'warn';
+      case 'pending-deposit': return 'warn';
+      case 'pending-pickup': return 'info';
+      case 'active': return 'success';
+      case 'completed': return 'success';
+      case 'cancelled': return 'danger';
+      default: return 'secondary';
+    }
+  }
+
+  // ==================== NAVIGATION ====================
+  goToPickupInspection(): void {
+    const res = this.reservation();
+    if (res) {
+      this.router.navigate(['/admin/inspections', res.id, 'pickup'], {
+        queryParams: { type: 'reservation' }
       });
+    }
+  }
+
+  goToReturnInspection(): void {
+    const res = this.reservation();
+    if (res) {
+      this.router.navigate(['/admin/inspections', res.id, 'return'], {
+        queryParams: { type: 'reservation' }
+      });
+    }
+  }
+
+  // ==================== DIALOG ====================
+  openActionDialog(action: 'deposit' | 'fullPayment' | 'activate' | 'complete'): void {
+    if (action === 'activate') {
+      this.goToPickupInspection();
       return;
     }
 
-    // Depozito veya Tam Ödeme -> Mevcut dialog'u aç
+    if (action === 'complete') {
+      this.goToReturnInspection();
+      return;
+    }
+
     this.pendingAction.set(action);
     this.paymentIdInput = 'MOCK-PAYMENT-' + Math.floor(Math.random() * 10000);
     this.displayActionDialog.set(true);
   }
-
-  // ✅ Inspection formu başarıyla gönderildiğinde çağrılır
-  onInspectionSubmitted(result: any): void {
-    this.displayInspectionForm.set(false);
-    const res = this.reservation();
-    if (res) {
-      this.loadReservation(res.id); // Sayfayı yenile
-    }
-  }
-
 
   confirmAction(): void {
     const res = this.reservation();
@@ -147,9 +235,7 @@ export class ReservationDetailComponent implements OnInit {
 
     this.isSubmitting.set(true);
 
-    // 🎯 İşleme göre doğru endpoint'i çağırıyoruz
     switch (action) {
-      // 1. DEPOZİTO AL (Kapora)
       case 'deposit':
         this.reservationService.payDeposit(res.id, this.paymentIdInput).subscribe({
           next: (result) => this.handleSuccess(result),
@@ -158,29 +244,8 @@ export class ReservationDetailComponent implements OnInit {
         });
         break;
 
-      // 2. TAM ÖDEME AL
       case 'fullPayment':
         this.reservationService.payFullPayment(res.id, this.paymentIdInput).subscribe({
-          next: (result) => this.handleSuccess(result),
-          error: (err) => this.handleError(err),
-          complete: () => this.isSubmitting.set(false)
-        });
-        break;
-
-      // 3. ARACI TESLİM ET (Active)
-      case 'activate':
-        this.reservationService.activate(res.id, this.actualDateInput.toISOString()).subscribe({
-          next: (result) => this.handleSuccess(result),
-          error: (err) => this.handleError(err),
-          complete: () => this.isSubmitting.set(false)
-        });
-        break;
-
-      // 4. ARACI İADE AL (Completed)
-      case 'complete':
-        // Not: İade alırken km bilgisi de gerekebilir. Backend CompleteReservationCommand'a bakarak
-        // eğer km alanı varsa buraya ekleyebilirsin. Şimdilik sadece tarih gönderiyoruz.
-        this.reservationService.complete(res.id, this.actualDateInput.toISOString()).subscribe({
           next: (result) => this.handleSuccess(result),
           error: (err) => this.handleError(err),
           complete: () => this.isSubmitting.set(false)
@@ -196,7 +261,7 @@ export class ReservationDetailComponent implements OnInit {
 
       const res = this.reservation();
       if (res) {
-        this.loadReservation(res.id); // Sayfayı yenile
+        this.loadReservation(res.id);
       }
     }
   }
@@ -267,7 +332,6 @@ export class ReservationDetailComponent implements OnInit {
     return labels[status] || status;
   }
 
-  // Dialog başlığı için
   getActionLabel(action: string | null): string {
     switch (action) {
       case 'deposit': return 'Depozito Ödemesi Al';

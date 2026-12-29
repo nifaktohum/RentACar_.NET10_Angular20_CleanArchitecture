@@ -6,7 +6,7 @@ export const RESERVATION_ROUTES: Route[] = [
     loadComponent: () => import('./reservations.component').then(m => m.ReservationsComponent)
   },
   {
-    path: 'active',                                                      // 🆕 YENİ
+    path: 'active',                                                  
     loadComponent: () => import('./reservations-active/reservations-active.component').then(m => m.ReservationsActiveComponent)
   },
   {

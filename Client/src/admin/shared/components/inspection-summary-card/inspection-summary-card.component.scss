@@ -1,0 +1,387 @@
+// shared/components/inspection-summary-card/inspection-summary-card.component.scss
+
+:host {
+  display: block;
+
+  ::ng-deep .p-card {
+    background: var(--admin-white);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--admin-border);
+
+    .p-card-header {
+      padding: 0 !important;
+      background: var(--admin-light);
+      border-bottom: 1px solid var(--admin-border);
+      border-radius: 12px 12px 0 0;
+    }
+
+    .p-card-body {
+      padding: 1.25rem;
+    }
+  }
+}
+
+.card-header-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.9rem 1.25rem;
+  font-weight: 600;
+  color: var(--admin-text);
+
+  > i {
+    font-size: 1.15rem;
+    color: var(--admin-accent);
+  }
+
+  .header-badges {
+    margin-left: auto;
+    display: flex;
+    gap: 0.4rem;
+
+    .sig-badge,
+    .video-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+    .sig-badge {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .video-badge {
+      background: #ede9fe;
+      color: #6d28d9;
+    }
+  }
+  
+  .pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 12px;
+  border: 1px solid #fecaca;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+
+  i {
+    font-size: 0.95rem;
+  }
+
+  &:hover:not(:disabled) {
+    background: #fecaca;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
+  .spin {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+}
+
+// ==================== METRICS ====================
+.metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-bottom: 0.25rem;
+
+  .metric {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+
+    i {
+      font-size: 1.5rem;
+      color: var(--admin-accent);
+    }
+
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--admin-text-muted);
+      font-weight: 500;
+    }
+
+    .metric-value {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--admin-text);
+    }
+  }
+}
+
+// ==================== SECTIONS ====================
+.section {
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.6rem 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--admin-text);
+
+    i {
+      color: var(--admin-accent);
+      font-size: 1rem;
+    }
+  }
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--admin-primary);
+  color: var(--admin-white);
+  font-size: 0.72rem;
+  font-weight: 700;
+
+  &.empty {
+    background: var(--admin-border);
+    color: var(--admin-text-muted);
+  }
+}
+
+.empty-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--admin-text-muted);
+  font-style: italic;
+}
+
+.notes-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--admin-text);
+  background: var(--admin-light);
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border);
+  white-space: pre-wrap;
+}
+
+// ==================== DAMAGES ====================
+.damages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  .damage-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+
+    .damage-main {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+
+    .damage-loc {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+
+      strong {
+        font-size: 0.88rem;
+        color: var(--admin-text);
+      }
+    }
+
+    .damage-desc {
+      font-size: 0.8rem;
+      color: var(--admin-text-muted);
+      line-height: 1.4;
+    }
+
+    .damage-cost {
+      font-weight: 700;
+      color: var(--admin-danger);
+      font-size: 0.88rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pre-existing-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.45rem;
+      border-radius: 10px;
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+  }
+}
+
+::ng-deep .severity-tag .p-tag-label,
+::ng-deep .severity-tag.p-tag {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+}
+
+// ==================== PHOTOS ====================
+.photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 0.6rem;
+
+  .photo-thumb {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-light);
+    aspect-ratio: 4 / 3;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    img,
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-thumb {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1e293b;
+
+      i {
+        font-size: 2rem;
+        color: white;
+      }
+    }
+
+    .photo-cat {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 0.2rem 0.4rem;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent);
+    }
+  }
+}
+
+// ==================== EXTRAS ====================
+.extras-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  .extra-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px dashed var(--admin-border);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    small {
+      color: var(--admin-text-muted);
+      font-weight: 500;
+      margin-left: 2px;
+    }
+
+    .extra-price {
+      font-weight: 700;
+      color: var(--admin-success);
+      white-space: nowrap;
+    }
+  }
+}
+
+// ==================== LIGHTBOX ====================
+.lightbox-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+
+  img,
+  video {
+    max-width: 100%;
+    max-height: 75vh;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+
+  .lightbox-caption {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--admin-text-muted);
+    text-align: center;
+  }
+}
+
+// ==================== RESPONSIVE ====================
+@media (max-width: 576px) {
+  .card-header-content {
+    flex-wrap: wrap;
+
+    .header-badges {
+      margin-left: 0;
+    }
+  }
+
+  .photos-grid {
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  }
+}

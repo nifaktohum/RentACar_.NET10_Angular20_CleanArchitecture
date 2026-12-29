@@ -23,140 +23,146 @@
     <form [formGroup]="vehicleForm" (ngSubmit)="onSubmit()" class="vehicle-form">
 
       <!-- ==================== TEMEL BİLGİLER ==================== -->
-      <div class="form-section">
-        <h3 class="section-title">
-          <i class="ri-information-line"></i>
-          Temel Bilgiler
-        </h3>
+<div class="form-section">
+  <h3 class="section-title">
+    <i class="ri-information-line"></i>
+    Temel Bilgiler
+  </h3>
 
-        <div class="form-grid">
-          <!-- Araç Modeli -->
-          <div class="form-field full-width">
-            <label for="vehicleModelId">
-              Araç Modeli <span class="required-star">*</span>
-            </label>
-            <p-select id="vehicleModelId" [options]="vehicleModels()" optionValue="id" [optionLabel]="'name'"
-              formControlName="vehicleModelId" placeholder="Araç modeli seçiniz" [filter]="true"
-              filterBy="brand,name,vehicleTypeName" [showClear]="true"
-              [class.ng-invalid]="isFieldInvalid('vehicleModelId')" appendTo="body"
-              (onChange)="onVehicleModelChange($event.value)" styleClass="w-full">
-              <ng-template pTemplate="selectedItem" let-model>
-                @if (model) {
-                <div class="model-option">
-                  <span class="model-brand">{{ model.brand }}</span>
-                  <span class="model-name">{{ model.name }}</span>
-                  <span class="model-type">({{ model.vehicleTypeName }})</span>
-                </div>
-                }
-              </ng-template>
-              <ng-template pTemplate="item" let-model>
-                <div class="model-option">
-                  <span class="model-brand">{{ model.brand }}</span>
-                  <span class="model-name">{{ model.name }}</span>
-                  <span class="model-type">({{ model.vehicleTypeName }})</span>
-                </div>
-              </ng-template>
-            </p-select>
-            @if (isFieldInvalid('vehicleModelId')) {
-            <small class="error-text">{{ getFieldError('vehicleModelId') }}</small>
-            }
+  <div class="form-grid">
+    <!-- Araç Modeli -->
+    <div class="form-field full-width">
+      <label for="vehicleModelId">
+        Araç Modeli <span class="required-star">*</span>
+      </label>
+      <p-select id="vehicleModelId" [options]="vehicleModels()" optionValue="id" optionLabel="name"
+        formControlName="vehicleModelId" placeholder="Araç modeli seçiniz" [filter]="true"
+        filterBy="brand,name,vehicleTypeName" [showClear]="true" [class.ng-invalid]="isFieldInvalid('vehicleModelId')"
+        appendTo="body" (onChange)="onVehicleModelChange($event.value)" styleClass="w-full">
+        <ng-template #item let-model>
+          <div class="model-option">
+            <strong>{{ model.brand }} {{ model.name }}</strong>
+            <small>{{ model.vehicleTypeName }}</small>
           </div>
+        </ng-template>
 
-          <!-- Seçili Model Bilgisi -->
-          @if (selectedModel()) {
-          <div class="form-field full-width">
-            <div class="selected-model-info">
-              <div class="info-item">
-                <span class="label">Marka:</span>
-                <span class="value">{{ selectedModel()!.brand }}</span>
-              </div>
-              <div class="info-item">
-                <span class="label">Model:</span>
-                <span class="value">{{ selectedModel()!.name }}</span>
-              </div>
-              <div class="info-item">
-                <span class="label">Tip:</span>
-                <p-tag [value]="selectedModel()!.vehicleTypeName" severity="info"></p-tag>
-              </div>
-            </div>
-          </div>
+        <ng-template #selectedItem let-model>
+          @if (model?.brand) {
+          <span>{{ model.brand }} {{ model.name }}</span>
           }
+        </ng-template>
+      </p-select>
+      @if (isFieldInvalid('vehicleModelId')) {
+      <small class="error-text">{{ getFieldError('vehicleModelId') }}</small>
+      }
+    </div>
 
-          <!-- Yıl -->
-          <div class="form-field">
-            <label for="year">
-              Yıl <span class="required-star">*</span>
-            </label>
-            <input id="year" pInputText formControlName="year" placeholder="2024" maxlength="4"
-              [class.ng-invalid]="isFieldInvalid('year')" />
-            @if (isFieldInvalid('year')) {
-            <small class="error-text">{{ getFieldError('year') }}</small>
-            }
-          </div>
-
-          <!-- Plaka -->
-          <div class="form-field">
-            <label for="plate">
-              Plaka <span class="required-star">*</span>
-            </label>
-            <input id="plate" pInputText formControlName="plate" placeholder="34ABC123"
-              [class.ng-invalid]="isFieldInvalid('plate')" />
-            @if (isFieldInvalid('plate')) {
-            <small class="error-text">{{ getFieldError('plate') }}</small>
-            }
-          </div>
-
-          <!-- Renk -->
-          <div class="form-field">
-            <label for="color">
-              Renk <span class="required-star">*</span>
-            </label>
-            <p-select id="color" [options]="colors()" formControlName="color" placeholder="Renk seçiniz" [filter]="true"
-              [showClear]="true" [class.ng-invalid]="isFieldInvalid('color')" appendTo="body" styleClass="w-full">
-            </p-select>
-            @if (isFieldInvalid('color')) {
-            <small class="error-text">{{ getFieldError('color') }}</small>
-            }
-          </div>
-
-          <!-- Şube (YENİ) -->
-          <div class="form-field">
-            <label for="branchId">
-              Şube <span class="required-star">*</span>
-            </label>
-            <input id="branchId" pInputText formControlName="branchId" placeholder="Şube ID"
-              [class.ng-invalid]="isFieldInvalid('branchId')" />
-            @if (isFieldInvalid('branchId')) {
-            <small class="error-text">{{ getFieldError('branchId') }}</small>
-            }
-          </div>
-
-          <!-- Şasi No (YENİ) -->
-          <div class="form-field">
-            <label for="vinNumber">
-              Şasi No (VIN) <span class="required-star">*</span>
-            </label>
-            <input id="vinNumber" pInputText formControlName="vinNumber" placeholder="17 haneli şasi no" maxlength="17"
-              [class.ng-invalid]="isFieldInvalid('vinNumber')" />
-            @if (isFieldInvalid('vinNumber')) {
-            <small class="error-text">{{ getFieldError('vinNumber') }}</small>
-            }
-          </div>
-
-          <!-- Motor No (YENİ) -->
-          <div class="form-field">
-            <label for="engineNumber">
-              Motor No <span class="required-star">*</span>
-            </label>
-            <input id="engineNumber" pInputText formControlName="engineNumber" placeholder="Motor seri no"
-              [class.ng-invalid]="isFieldInvalid('engineNumber')" />
-            @if (isFieldInvalid('engineNumber')) {
-            <small class="error-text">{{ getFieldError('engineNumber') }}</small>
-            }
-          </div>
+    <!-- Seçili Model Bilgisi -->
+    @if (selectedModel(); as model) {
+    <div class="form-field full-width">
+      <div class="selected-model-info">
+        <div class="info-item">
+          <span class="label">Marka:</span>
+          <span class="value">{{ model.brand }}</span>
+        </div>
+        <div class="info-item">
+          <span class="label">Model:</span>
+          <span class="value">{{ model.name }}</span>
+        </div>
+        <div class="info-item">
+          <span class="label">Tip:</span>
+          <p-tag [value]="model.vehicleTypeName" severity="info" />
         </div>
       </div>
+    </div>
+    }
 
+    <!-- Yıl -->
+    <div class="form-field">
+      <label for="year">
+        Yıl <span class="required-star">*</span>
+      </label>
+      <input id="year" pInputText inputmode="numeric" formControlName="year" placeholder="2024" maxlength="4"
+        [class.ng-invalid]="isFieldInvalid('year')" />
+      @if (isFieldInvalid('year')) {
+      <small class="error-text">{{ getFieldError('year') }}</small>
+      }
+    </div>
+
+    <!-- Plaka -->
+    <div class="form-field">
+      <label for="plate">
+        Plaka <span class="required-star">*</span>
+      </label>
+      <input id="plate" pInputText formControlName="plate" placeholder="34ABC123"
+        (blur)="normalizeUppercaseField('plate', true)" [class.ng-invalid]="isFieldInvalid('plate')" />
+      @if (isFieldInvalid('plate')) {
+      <small class="error-text">{{ getFieldError('plate') }}</small>
+      }
+    </div>
+
+    <!-- Renk -->
+    <div class="form-field">
+      <label for="color">
+        Renk <span class="required-star">*</span>
+      </label>
+      <p-select id="color" [options]="colors()" formControlName="color" placeholder="Renk seçiniz" [filter]="true"
+        [showClear]="true" [class.ng-invalid]="isFieldInvalid('color')" appendTo="body" styleClass="w-full" />
+      @if (isFieldInvalid('color')) {
+      <small class="error-text">{{ getFieldError('color') }}</small>
+      }
+    </div>
+
+    <!-- Şube -->
+    <div class="form-field">
+      <label for="branchId">
+        Şube <span class="required-star">*</span>
+      </label>
+      <p-select id="branchId" [options]="branches()" optionValue="id" optionLabel="name" formControlName="branchId"
+        placeholder="Şube seçiniz" [filter]="true" [showClear]="true" [class.ng-invalid]="isFieldInvalid('branchId')"
+        appendTo="body" styleClass="w-full" />
+      @if (isFieldInvalid('branchId')) {
+      <small class="error-text">{{ getFieldError('branchId') }}</small>
+      }
+    </div>
+
+    <!-- Kilometre -->
+    <div class="form-field">
+      <label for="kilometer">
+        Kilometre <span class="required-star">*</span>
+      </label>
+      <p-inputNumber id="kilometer" formControlName="kilometer" [min]="0" [useGrouping]="true" suffix=" km"
+        placeholder="0" [class.ng-invalid]="isFieldInvalid('kilometer')" styleClass="w-full" />
+      @if (isFieldInvalid('kilometer')) {
+      <small class="error-text">{{ getFieldError('kilometer') }}</small>
+      }
+    </div>
+
+    <!-- Şasi No -->
+    <div class="form-field">
+      <label for="vinNumber">
+        Şasi No (VIN) <span class="required-star">*</span>
+      </label>
+      <input id="vinNumber" pInputText formControlName="vinNumber" placeholder="17 haneli şasi no" maxlength="17"
+        (blur)="normalizeUppercaseField('vinNumber')" [class.ng-invalid]="isFieldInvalid('vinNumber')" />
+      @if (isFieldInvalid('vinNumber')) {
+      <small class="error-text">{{ getFieldError('vinNumber') }}</small>
+      }
+    </div>
+
+    <!-- Motor No -->
+    <div class="form-field">
+      <label for="engineNumber">
+        Motor No <span class="required-star">*</span>
+      </label>
+      <input id="engineNumber" pInputText formControlName="engineNumber" placeholder="Motor seri no"
+        (blur)="normalizeUppercaseField('engineNumber')" [class.ng-invalid]="isFieldInvalid('engineNumber')" />
+      @if (isFieldInvalid('engineNumber')) {
+      <small class="error-text">{{ getFieldError('engineNumber') }}</small>
+      }
+    </div>
+  </div>
+</div>
       <!-- ==================== TEKNİK DETAYLAR ==================== -->
       <div class="form-section">
         <h3 class="section-title">

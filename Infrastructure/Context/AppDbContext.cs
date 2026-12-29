@@ -185,6 +185,14 @@ public class AppDbContext : DbContext, IUnitOfWork
           break;
 
         case EntityState.Deleted:
+          // ✅ SADECE InspectionPhoto için HARD DELETE
+          if (entry.Entity is InspectionPhoto)
+          {
+            // State'i Deleted olarak bırak → EF Core fiziksel siler
+            continue;
+          }
+
+          // Diğer tüm entity'ler için SOFT DELETE
           entry.State = EntityState.Modified;
           entry.Entity.SoftDelete(userId);
           break;

@@ -7,6 +7,8 @@ public interface IInspectionFileService
   /// Ekspertiz için dosya yükler ve relative URL döner.
   Task<string> SaveInspectionFileAsync(FileInspecUploadDto file, CancellationToken cancellationToken = default);
 
+  void DeleteInspectionFile(string relativeUrl);
+
 }
 
 

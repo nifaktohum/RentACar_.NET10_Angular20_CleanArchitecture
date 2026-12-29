@@ -18,7 +18,7 @@ public sealed record CompleteRentalCommand(
                           Guid RentalId,
                           DateTimeOffset ActualReturnAt,
                           int ReturnKilometer,
-                          InspectionDto? Inspection
+                          RentalInspectionDto? Inspection
                       ) : IRequest<Result<bool>>;
 
 public sealed class CompleteRentalCommandValidator : AbstractValidator<CompleteRentalCommand>

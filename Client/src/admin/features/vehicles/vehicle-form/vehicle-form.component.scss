@@ -166,7 +166,7 @@
         font-size: 0.75rem;
     }
 
-    // ⭐ YENİ: Tarih input'ları için stil
+    // Tarih input'ları için stil
     input[type="date"] {
         width: 100%;
         padding: 0.625rem 0.75rem;
@@ -190,6 +190,13 @@
         }
     }
 
+    // Plaka, VIN ve Motor No büyük harf görünümü
+    input[id="plate"],
+    input[id="vinNumber"],
+    input[id="engineNumber"] {
+        text-transform: uppercase;
+    }
+
     ::ng-deep {
         .p-inputtext,
         .p-select,
@@ -198,16 +205,22 @@
             width: 100%;
         }
 
+        .p-inputnumber-input {
+            width: 100%;
+            font-variant-numeric: tabular-nums;
+        }
+
         .w-full {
             width: 100%;
         }
 
-        .ng-invalid.ng-touched {
+        .ng-invalid.ng-touched,
+        .p-select.ng-invalid.ng-touched .p-select-label,
+        .p-inputnumber.ng-invalid.ng-touched .p-inputnumber-input {
             border-color: var(--admin-danger);
         }
     }
 }
-
 // ==================== MODEL OPTION ====================
 ::ng-deep .model-option {
     display: flex;

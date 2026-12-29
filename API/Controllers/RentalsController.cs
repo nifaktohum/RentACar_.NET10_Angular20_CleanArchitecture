@@ -46,6 +46,8 @@ public sealed class RentalsController : BaseApiController
     return result.IsSuccessful ? Ok(result) : BadRequest(result);
   }
 
+  
+
   [HttpGet("get-all")]
   public async Task<IActionResult> GetAll([FromQuery] GetAllRentalQuery query, CancellationToken token)
   {

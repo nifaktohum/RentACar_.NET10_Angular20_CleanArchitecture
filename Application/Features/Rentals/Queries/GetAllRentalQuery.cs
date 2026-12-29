@@ -39,10 +39,13 @@ public sealed class GetAllRentalQueryHandler(
         TotalDays: r.TotalDays,
         Status: r.Status.ToString(),
         TotalPrice: r.TotalPrice,
+        BillablePrice: r.BillablePrice ?? r.TotalPrice, // ✅ eklendi
         FullPaymentPaid: r.FullPaymentPaid,
         ProtectionPackageId: r.ProtectionPackageId,
         ProtectionPackageName: r.ProtectionPackage?.Name,
         ProtectionTotalPrice: r.ProtectionTotalPrice,
+        HasPickupInspection: r.PickupInspection != null,
+        HasReturnInspection: r.ReturnInspection != null,
         CreatedAt: r.CreatedAt
     )).ToList();
 

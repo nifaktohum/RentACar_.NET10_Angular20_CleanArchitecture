@@ -36,7 +36,7 @@
           <p-button severity="secondary" icon="ri-filter-off-line" pTooltip="Filtreleri Temizle" tooltipPosition="top"
             (onClick)="clearFilters()" [raised]="true"></p-button>
         </div>
-        
+
         <div class="filter-field filter-count">
           <label>Toplam</label>
           <p-button severity="contrast" class="count-badge .p-button" [raised]="true">{{ totalCount() }}</p-button>
@@ -54,42 +54,49 @@
 
     <!-- Tablo -->
     <div class="table-wrapper">
-     <p-table
-       [value]="vehicleModels()"
-       [lazy]="true"
-       [paginator]="true"
-       [rows]="pageSize()"
-       [totalRecords]="totalCount()"
-       [loading]="isLoading()"
-       [rowsPerPageOptions]="[5, 10, 20, 50]"
-       [tableStyle]="{ width: '100%' }"
-       [sortField]="sortField()"
-       (onSort)="onSort($event)"
-       (onPage)="onPageChange($event)"
-       [dataKey]="'id'"
-       showCurrentPageReport="true"
-       currentPageReportTemplate="Toplam {totalRecords} araç modelinden {first} - {last} arası gösteriliyor">
+      <p-table [value]="vehicleModels()" [lazy]="true" [paginator]="true" [rows]="pageSize()"
+        [totalRecords]="totalCount()" [loading]="isLoading()" [rowsPerPageOptions]="[5, 10, 20, 50]"
+        [tableStyle]="{ width: '100%' }" [sortField]="sortField()" (onSort)="onSort($event)"
+        (onPage)="onPageChange($event)" [dataKey]="'id'" showCurrentPageReport="true"
+        currentPageReportTemplate="Toplam {totalRecords} araç modelinden {first} - {last} arası gösteriliyor">
         <!-- Header -->
         <ng-template pTemplate="header">
           <tr>
-            <th class="col-brand" pSortableColumn="brand">Marka <p-sortIcon field="brand"></p-sortIcon></th>
-            <th class="col-name" pSortableColumn="name">Model <p-sortIcon field="name"></p-sortIcon></th>
-            <th class="col-type">Araç Tipi</th>
-            <th class="col-stock" pSortableColumn="stock">Stok <p-sortIcon field="stock"></p-sortIcon></th>
-            <th class="col-available" pSortableColumn="available">Müsait <p-sortIcon field="available"></p-sortIcon>
+            <th class="col-brand" style="width: 15%" pSortableColumn="brand">
+              Sıra <p-sortIcon field="brand"></p-sortIcon>
             </th>
-            <th class="col-status">Durum</th>
-            <th class="col-actions">İşlemler</th>
+            <th class="col-brand" style="width: 15%" pSortableColumn="brand">
+              Marka <p-sortIcon field="brand"></p-sortIcon>
+            </th>
+            <th class="col-name" style="width: 15%" pSortableColumn="name">
+              Model <p-sortIcon field="name"></p-sortIcon>
+            </th>
+            <th class="col-type" style="width: 15%">
+              Araç Tipi
+            </th>
+            <th class="col-stock" style="width: 10%" pSortableColumn="stock">
+              Stok <p-sortIcon field="stock"></p-sortIcon>
+            </th>
+            <th class="col-available" style="width: 10%" pSortableColumn="available">
+              Müsait <p-sortIcon field="available"></p-sortIcon>
+            </th>
+            <th class="col-status" style="width: 12%">
+              Durum
+            </th>
+            <th class="col-actions" style="width: 13%">
+              İşlemler
+            </th>
           </tr>
         </ng-template>
 
         <!-- Body -->
         <ng-template pTemplate="body" let-model>
           <tr [ngClass]="{ 'inactive-row': !model.isActive }">
+            <td>{{ model + 1 }}</td>
             <!-- Marka -->
             <td class="model-brand">
               <div class="brand-wrapper">
-                <i class="ri-car-line"></i>
+                <!-- <i class="ri-car-line"></i> -->
                 <span>{{ model.brand }}</span>
               </div>
             </td>

@@ -63,4 +63,15 @@ public sealed class InspectionFileService(
     var cleaned = string.Join("-", input.Split(invalidChars, StringSplitOptions.RemoveEmptyEntries));
     return cleaned.Replace(" ", "-").ToUpperInvariant();
   }
+
+  public void DeleteInspectionFile(string relativeUrl)
+  {
+    if (string.IsNullOrWhiteSpace(relativeUrl)) return;
+
+    var webRoot = _config["Storage:WebRootPath"] ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+    var filePath = Path.Combine(webRoot, relativeUrl.TrimStart('/'));
+
+    if (File.Exists(filePath))
+      File.Delete(filePath);
+  }
 }

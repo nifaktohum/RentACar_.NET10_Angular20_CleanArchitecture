@@ -23,6 +23,7 @@ public static class DependencyInjection
     // JOB KAYITLARI (MediatR otomatik bulamaz, elle ekliyoruz)
     _services.AddScoped<Features.Reservations.Jobs.ExpirePendingPaymentsJob>();
     _services.AddScoped<Features.Reservations.Jobs.ExpireDepositLocksJob>();
+    _services.AddScoped<Features.Rentals.Jobs.MarkOverdueRentalsJob>();
 
     return _services;
   }

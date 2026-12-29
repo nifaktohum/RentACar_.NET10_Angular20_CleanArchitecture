@@ -4,93 +4,73 @@ import { catchError, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../services/auth.service';
+import { extractBackendErrorMessage } from '../utils/api-error.util';
 
 export const BYPASS_INTERCEPTOR = new HttpContextToken<boolean>(() => false);
+
+// Aynı mesaj kısa süre içinde tekrar gelirse sustur
+let lastToast: { message: string; time: number } | null = null;
+const DUPLICATE_WINDOW_MS = 1500;
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const messageServiceToast = inject(MessageService);
   const authService = inject(AuthService);
   const router = inject(Router);
 
+  const showErrorToast = (detail: string) => {
+    const now = Date.now();
+    if (lastToast && lastToast.message === detail && now - lastToast.time < DUPLICATE_WINDOW_MS) {
+      return;
+    }
+    lastToast = { message: detail, time: now };
+    messageServiceToast.add({
+      severity: 'error',
+      summary: 'Hata',
+      detail
+    });
+  };
+
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      // Bypass: çağıran taraf hatayı kendi yönetsin (toast atma)
+      // Bypass: çağıran taraf kendi yönetsin
       if (req.context.get(BYPASS_INTERCEPTOR) === true) {
         return throwError(() => error);
       }
 
-      let errorMessage = 'Beklenmedik bir hata oluştu!';
       const isLoginPage =
         router.url.includes('/auth/login') ||
         router.url.includes('/customer-auth/login');
 
-      if (error.error instanceof ErrorEvent) {
-        errorMessage = `Bağlantı Hatası: ${error.error.message}`;
-      } else {
-        // Backend mesajını farklı şemalardan çıkar
-        const backendMessage =
-          error.error?.detail ||
-          error.error?.message ||
-          (Array.isArray(error.error?.error) ? error.error.error[0] : null) ||
-          (Array.isArray(error.error?.errorMessages) ? error.error.errorMessages[0] : null);
+      // 401 özel yönetim (mesaj her durumda gösterilir)
+      if (error.status === 401) {
+        authService.clearSession();
 
-        // ==================== 401 ====================
-        if (error.status === 401) {
-          authService.clearSession(); // token + refreshToken + fullName + email temizlenir
-          // rememberedEmail logout() içinde korunuyor
+        let msg: string;
+        if (error.error?.error === 'SecurityStampMismatch') {
+          msg = 'Güvenlik nedeniyle tüm oturumlarınız sonlandırıldı!';
+        } else if (isLoginPage) {
+          msg = extractBackendErrorMessage(error) || 'Kullanıcı adı veya şifre hatalı!';
+        } else {
+          msg = 'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.';
+        }
 
-          if (error.error?.error === 'SecurityStampMismatch') {
-            errorMessage = 'Güvenlik nedeniyle tüm oturumlarınız sonlandırıldı!';
-          } else if (isLoginPage) {
-            errorMessage = backendMessage || 'Kullanıcı adı veya şifre hatalı!';
-          } else {
-            errorMessage = 'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.';
-          }
+        showErrorToast(msg);
 
-          // Önce toast, sonra navigate (toast kaybolmasın)
-          messageServiceToast.add({
-            severity: 'error',
-            summary: 'Hata',
-            detail: errorMessage
+        if (!isLoginPage) {
+          router.navigate(['/auth/login'], {
+            queryParams: { returnUrl: router.url }
           });
-
-          if (!isLoginPage) {
-            router.navigate(['/auth/login'], {
-              queryParams: { returnUrl: router.url }
-            });
-          }
-
-          return throwError(() => error);
         }
 
-        // ==================== DİĞER HATALAR ====================
-        switch (error.status) {
-          case 400:
-            errorMessage = backendMessage || 'Geçersiz istek. Lütfen bilgileri kontrol edin.';
-            break;
-          case 403:
-            errorMessage = backendMessage || 'Bu işlem için yetkiniz bulunmuyor!';
-            break;
-          case 404:
-            errorMessage = backendMessage || 'İstenen kaynak bulunamadı.';
-            break;
-          case 429:
-            errorMessage = 'Çok fazla istek attınız! Lütfen biraz bekleyin.';
-            break;
-          case 500:
-            errorMessage = backendMessage || 'Sunucu tarafında sistemsel bir hata oluştu!';
-            break;
-          default:
-            errorMessage = backendMessage || `Bir hata oluştu (Kod: ${error.status})`;
-            break;
-        }
+        return throwError(() => error);
       }
 
-      messageServiceToast.add({
-        severity: 'error',
-        summary: 'Hata',
-        detail: errorMessage
-      });
+      // ✅ Sadece backend mesajı varsa interceptor gösterir.
+      // Yoksa sessiz kalır; component fallback'i kendisi gösterir.
+      const backendMessage = extractBackendErrorMessage(error);
+      if (backendMessage) {
+        showErrorToast(backendMessage);
+      }
 
       return throwError(() => error);
     })

@@ -11,13 +11,14 @@ public sealed record ReservationDto(
     int PlannedDays,
     string Status,
     decimal TotalPrice,
+    decimal BillablePrice, 
     decimal DepositAmount,
     bool DepositPaid,
     bool FullPaymentPaid,
-    // ✅ YENİ — Koruma Paketi
     Guid? ProtectionPackageId,
     string? ProtectionPackageName,
     decimal ProtectionTotalPrice,
+    bool HasPickupInspection,
+    bool HasReturnInspection,
     DateTimeOffset CreatedAt
-
 );

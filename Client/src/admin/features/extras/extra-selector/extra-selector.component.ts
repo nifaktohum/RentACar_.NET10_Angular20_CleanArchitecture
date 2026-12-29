@@ -8,10 +8,10 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { ExtraService } from '../../../core/services/extra.service';
 import { MessageService } from 'primeng/api';
 import { SelectedExtra } from '../../../core/models/rental-extra/selected-extra.model';
-import { ExtraSummary } from '../../../core/models/extra/extraSummary';
 import { ExtraCategoriesConfig, PriceTypeLabels } from '../../../core/models/extra/enum/extra-enums.model';
 import { BreadCrumbModel } from '../../../core/models/breadcrumb';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
+import { ExtraSummaryModel } from '../../../core/models/extra/extraSummary.model';
 
 @Component({
   selector: 'app-extra-selector',
@@ -42,7 +42,7 @@ export class ExtraSelectorComponent implements OnInit {
   readonly extrasChanged = output<SelectedExtra[]>();
 
   // ==================== SIGNALS ====================
-  readonly allExtras = signal<ExtraSummary[]>([]);
+  readonly allExtras = signal<ExtraSummaryModel[]>([]);
   readonly selectedExtras = signal<SelectedExtra[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly filterCategory = signal<string | null>(null);
@@ -125,7 +125,7 @@ export class ExtraSelectorComponent implements OnInit {
   }
 
   // ==================== SELECTION METHODS ====================
-  toggleExtra(extra: ExtraSummary, event: any): void {
+  toggleExtra(extra: ExtraSummaryModel, event: any): void {
     const isChecked = event.checked;
 
     if (isChecked) {
@@ -135,7 +135,7 @@ export class ExtraSelectorComponent implements OnInit {
     }
   }
 
-  addExtra(extra: ExtraSummary): void {
+  addExtra(extra: ExtraSummaryModel): void {
     const current = this.selectedExtras();
     const exists = current.find(e => e.extra.id === extra.id);
 

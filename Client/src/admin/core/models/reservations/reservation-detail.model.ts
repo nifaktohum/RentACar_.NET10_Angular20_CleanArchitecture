@@ -1,7 +1,9 @@
-import { Extra } from "../extra/extra";
+import { InspectionDetail } from "../inspection-form/InspectionDetail";
 import { Reservation } from "./reservation.model";
 
 export interface ReservationDetail extends Reservation {
+  id: string;                 
+  reservationNumber: string;  
   customerId: string;
   customerPhone: string;
   customerEmail: string;
@@ -27,17 +29,19 @@ export interface ReservationDetail extends Reservation {
   cancellationReason?: string;
   extras: ReservationExtra[];  
   extrasTotalPrice: number;
-  notes?: string;
-  adminNotes?: string;
   isDepositRefunded?: boolean;
   refundedAmount?: number;
   forfeitedAmount?: number;
-  // ✅ YENİ — Koruma Paketi
   protectionPackageId?: string;
   protectionPackageName?: string;
   protectionDailyPrice?: number;
   protectionDeductibleAmount?: number;
   protectionTotalPrice: number;
+  notes?: string;
+  adminNotes?: string;
+  pickupInspection?: InspectionDetail;
+  returnInspection?: InspectionDetail;
+  createdAt: string;
 }
 
 export interface ReservationExtra {

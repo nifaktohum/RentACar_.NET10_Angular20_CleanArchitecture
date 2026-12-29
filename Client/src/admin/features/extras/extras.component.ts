@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ExtraService } from '../../core/services/extra.service';
 import { MessageService } from 'primeng/api';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
-import { ExtraSummary } from '../../core/models/extra/extraSummary';
 import { CategoryMap, ExtraCategoryOptions, ExtraPriceTypeOptions, PriceTypeMap } from '../../core/models/extra/enum/extra-enums.model';
 import { BreadCrumbModel } from '../../core/models/breadcrumb';
 import { CustomConfirmDialogService } from '../../shared/services/custom-confirm-dialog.service';
@@ -15,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { PermissionService } from '../../core/services/permission.service';
+import { ExtraSummaryModel } from '../../core/models/extra/extraSummary.model';
 
 
 @Component({
@@ -45,7 +45,7 @@ export class ExtrasComponent {
   private permissionService = inject(PermissionService);
 
   // ==================== SIGNALS ====================
-  readonly extras = signal<ExtraSummary[]>([]);
+  readonly extras = signal<ExtraSummaryModel[]>([]);
   readonly totalCount = signal<number>(0);
   readonly isLoading = signal<boolean>(false);
 
@@ -123,7 +123,7 @@ export class ExtrasComponent {
     // Şimdilik frontend'de filtreleme yapabiliriz
   }
 
-  getFilteredExtras(): ExtraSummary[] {
+  getFilteredExtras(): ExtraSummaryModel[] {
     let items = this.extras();
 
     // Kategori filtresi
@@ -156,7 +156,7 @@ export class ExtrasComponent {
     this.dialogVisible.set(true);
   }
 
-  openEditDialog(extra: ExtraSummary): void {
+  openEditDialog(extra: ExtraSummaryModel): void {
     this.dialogMode.set('edit');
     this.selectedExtraId.set(extra.id);
     this.dialogVisible.set(true);
@@ -210,7 +210,7 @@ export class ExtrasComponent {
     );
   }
   
-  toggleStatus(extra: ExtraSummary): void {
+  toggleStatus(extra: ExtraSummaryModel): void {
     const newStatus = !extra.isActive;
 
     this.customConfirmDialogService.showStatusChangeConfirm(

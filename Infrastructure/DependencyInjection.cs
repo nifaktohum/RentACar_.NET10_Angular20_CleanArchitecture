@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using QuestPDF.Infrastructure;
 
 namespace Infrastructure;
 
@@ -23,6 +24,8 @@ public static class DependencyInjection
 {
   public static IServiceCollection AddInfrastructure(this IServiceCollection _services, IConfiguration _config)
   {
+    // QuestPDF Community Lisans Tanımı (Uygulama genelinde bir kez set edilmesi yeterli)
+    QuestPDF.Settings.License = LicenseType.Community;
     // =============================================================================
     // 1. SİSTEM VE ALTYAPI SERVİSLERİ
     // =============================================================================
@@ -41,6 +44,7 @@ public static class DependencyInjection
     _services.AddScoped<IReservationRepository, ReservationRepository>();
     _services.AddScoped<IRentalRepository, RentalRepository>();
     _services.AddScoped<IRentalNumberGenerator, RentalNumberGenerator>();
+
 
 
     // Rate Limiting ve Kimlik Doğrulama Seçeneklerini (Options Pattern) bağlıyoruz 
@@ -112,6 +116,7 @@ public static class DependencyInjection
     _services.AddScoped<ICustomerRepository, CustomerRepository>();
     _services.AddScoped<ICustomerContext, CustomerContext>();
     _services.AddScoped<IInspectionFileService, InspectionFileService>();
+    _services.AddScoped<IInspectionPdfService, InspectionPdfService>();
 
     return _services;
   }

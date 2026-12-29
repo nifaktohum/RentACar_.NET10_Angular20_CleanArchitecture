@@ -27,27 +27,23 @@ public sealed class GetReservationStatsQueryHandler(
           .Select(g => new { Status = g.Key, Count = g.Count() })
           .ToListAsync(_token);
 
-      // 2. Confirmed olanları kendi içinde böl (Kapora vs Tam Ödeme)
-      var confirmedBreakdown = await _reservationRepo
+      // Confirmed olanları pickup durumuna göre böl
+      var confirmedGroups = await _reservationRepo
           .GetAll()
           .Where(r => !r.IsDeleted && r.Status == ReservationStatus.Confirmed)
           .Select(r => new
           {
-            IsFullPaid = r.FullPaymentPaid,
-            IsDepositOnly = r.DepositPaid && !r.FullPaymentPaid
-          })
-          .GroupBy(x => new { x.IsFullPaid, x.IsDepositOnly })
-          .Select(g => new
-          {
-            g.Key.IsFullPaid,
-            g.Key.IsDepositOnly,
-            Count = g.Count()
+            HasPickup = r.Inspections.Any(i => i.Type == InspectionType.Pickup),
+            r.FullPaymentPaid,
+            r.DepositPaid
           })
           .ToListAsync(_token);
 
-      int fullPaidCount = confirmedBreakdown.Where(x => x.IsFullPaid).Sum(x => x.Count);
-      int depositOnlyCount = confirmedBreakdown.Where(x => x.IsDepositOnly).Sum(x => x.Count);
+      int pickupConfirmedCount = confirmedGroups.Count(x => x.HasPickup);            // pickup yapılmış → aslında "Kirada"
 
+      int fullPaidCount = confirmedGroups.Count(x => !x.HasPickup && x.FullPaymentPaid);
+      int depositOnlyCount = confirmedGroups.Count(x => !x.HasPickup && x.DepositPaid && !x.FullPaymentPaid);
+      int confirmedNoPaymentCount = confirmedGroups.Count(x => !x.HasPickup && !x.DepositPaid);
       var counts = statusCounts.ToDictionary(x => x.Status, x => x.Count);
 
       int GetCount(ReservationStatus status) => counts.GetValueOrDefault(status, 0);
@@ -57,10 +53,10 @@ public sealed class GetReservationStatsQueryHandler(
       var result = new ReservationStatsDto(
           TotalCount: total,
           PendingPaymentCount: GetCount(ReservationStatus.PendingPayment),
-          ConfirmedCount: GetCount(ReservationStatus.Confirmed),
-          DepositOnlyCount: depositOnlyCount,      // 🆕
-          FullPaidCount: fullPaidCount,            // 🆕
-          ActiveCount: GetCount(ReservationStatus.Active),
+          ConfirmedCount: GetCount(ReservationStatus.Confirmed) - pickupConfirmedCount,
+          DepositOnlyCount: depositOnlyCount,
+          FullPaidCount: fullPaidCount,
+          ActiveCount: GetCount(ReservationStatus.Active) + pickupConfirmedCount,
           CompletedCount: GetCount(ReservationStatus.Completed),
           ExpiredCount: GetCount(ReservationStatus.Expired),
           NoShowCount: GetCount(ReservationStatus.NoShow),

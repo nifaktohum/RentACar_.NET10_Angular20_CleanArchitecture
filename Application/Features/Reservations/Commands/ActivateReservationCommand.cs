@@ -1,9 +1,9 @@
 using Application.Behaviors;
 using Application.Features.Reservations.Specifications;
-using Domain.Entities.Vehicles; // VehicleStatus için
+using Domain.Entities.Vehicles;
 using Domain.Exceptions;
 using Domain.Repositories;
-using Domain.Repositories.Vehicles; // 🚨 EKLENDİ
+using Domain.Repositories.Vehicles;
 using FluentValidation;
 using GenericRepository;
 using MediatR;
@@ -13,7 +13,6 @@ using TS.Result;
 namespace Application.Features.Reservations.Commands;
 
 [Permission("Reservations.Update")]
-// * Aracın müşteriye fiilen teslim edilmesi
 public sealed record ActivateReservationCommand(
                         Guid ReservationId,
                         DateTimeOffset ActualPickupAt
@@ -34,39 +33,42 @@ public sealed class ActivateReservationCommandValidator : AbstractValidator<Acti
 public sealed class ActivateReservationCommandHandler(
     IReservationRepository _reservationRepository,
     IUserRepository _userRepo,
-    IVehicleRepository _vehicleRepo, // 🚨 EKLENDİ
+    IVehicleRepository _vehicleRepo,
     IConfiguration _config,
     IUnitOfWork _unit
 ) : IRequestHandler<ActivateReservationCommand, Result<bool>>
 {
   public async Task<Result<bool>> Handle(ActivateReservationCommand _req, CancellationToken _token)
   {
-    // 1. Rezervasyonu bul
-    var spec = new ReservationByIdSpecification(_req.ReservationId);
-    var reservation = await _reservationRepository.GetFirstAsync(spec, _token);
-
-    if (reservation == null) return Result<bool>.Failure("Rezervasyon bulunamadı!");
-
-    // 2. User ID
-    var userId = _userRepo.GetCurrentUserId();
-    if (userId == Guid.Empty) userId = Guid.Parse(_config["SeedData:AdminUserId"]!);
-
     try
     {
-      // 3. Domain metodunu çağır (Durum ve tam ödeme kontrolleri içeride)
+      // 1. Rezervasyonu bul
+      var spec = new ReservationByIdSpecification(_req.ReservationId);
+      var reservation = await _reservationRepository.GetFirstAsync(spec, _token);
+
+      if (reservation == null)
+        return Result<bool>.Failure(404, "Rezervasyon bulunamadı!");
+
+      // 2. User ID
+      var userId = _userRepo.GetCurrentUserId();
+      if (userId == Guid.Empty)
+        userId = Guid.Parse(_config["SeedData:AdminUserId"]!);
+
+      // 3. Domain metodunu çağır
       reservation.MarkAsActive(_req.ActualPickupAt, userId);
 
-      // 4. Aracı bul ve fiziksel olarak kiraya ver (Mühürle)
+      // 4. Aracı bul ve fiziksel olarak kiraya ver
       var vehicle = await _vehicleRepo.GetByIdAsync(reservation.VehicleId, _token);
-      if (vehicle == null) return Result<bool>.Failure("Araç bulunamadı!");
+      if (vehicle == null)
+        return Result<bool>.Failure(404, "Araç bulunamadı!");
 
       if (vehicle.Status == VehicleStatus.Available)
       {
-        vehicle.Rent(); // Status = Rented (Araç artık fiziki olarak kirada, stok düştü)
+        vehicle.Rent();
         _vehicleRepo.Update(vehicle);
       }
 
-      // 5. Kaydet (Tek Transaction: Rezervasyon aktifleşti + Araç fiziki olarak kiraya verildi)
+      // 5. Kaydet
       _reservationRepository.Update(reservation);
       await _unit.SaveChangesAsync(_token);
 
@@ -74,11 +76,11 @@ public sealed class ActivateReservationCommandHandler(
     }
     catch (DomainValidationException _ex)
     {
-      return Result<bool>.Failure(_ex.Message);
+      return Result<bool>.Failure(400, _ex.Message);
     }
     catch (Exception _ex)
     {
-      return Result<bool>.Failure($"Beklenmeyen hata: {_ex.Message}");
+      return Result<bool>.Failure(500, $"Beklenmeyen hata: {_ex.Message}");
     }
   }
 }

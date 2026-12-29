@@ -1,6 +1,6 @@
 using Application.Behaviors;
 using Application.Features.Reservations.Specifications;
-using Domain.Entities.Vehicles; // VehicleStatus için
+using Domain.Entities.Vehicles;
 using Domain.Exceptions;
 using Domain.Repositories;
 using Domain.Repositories.Vehicles;
@@ -16,7 +16,7 @@ namespace Application.Features.Reservations.Commands;
 public sealed record CompleteReservationCommand(
                           Guid ReservationId,
                           DateTimeOffset ActualReturnAt,
-                          int ReturnKilometer // 🚨 EKLENDİ: İade kilometresi
+                          int ReturnKilometer
                       ) : IRequest<Result<bool>>;
 
 public sealed class CompleteReservationCommandValidator : AbstractValidator<CompleteReservationCommand>
@@ -46,48 +46,45 @@ public sealed class CompleteReservationCommandHandler(
   {
     try
     {
-      // ⭐ Complete için Extras lazım (BillablePrice hesabı)
       var spec = new ReservationByIdWithDetailsSpecification(_req.ReservationId);
       var reservation = await _reservationRepo.GetFirstAsync(spec, _token);
 
       if (reservation == null)
-        return Result<bool>.Failure("Rezervasyon bulunamadı!");
+        return Result<bool>.Failure(404, "Rezervasyon bulunamadı!");
 
       var userId = _userRepo.GetCurrentUserId();
       if (userId == Guid.Empty)
         userId = Guid.Parse(_config["SeedData:AdminUserId"]!);
 
-      // 1. Domain metodu (Status, ActualPickupAt kontrolü, BillablePrice hesabı içeride)
+      // 1. Domain metodu (Status/ActualPickupAt kontrolü, BillablePrice hesabı)
       reservation.MarkAsCompleted(_req.ActualReturnAt, userId);
 
       // 2. Aracı bul
       var vehicle = await _vehicleRepo.GetByIdAsync(reservation.VehicleId, _token);
       if (vehicle == null)
-        return Result<bool>.Failure("Araç bulunamadı!");
+        return Result<bool>.Failure(404, "Araç bulunamadı!");
 
-      // 3. ✅ ARAÇ İADE AL (Stok artırmak yerine aracı stoğa döndür)
+      // 3. Aracı stoğa döndür
       if (vehicle.Status == VehicleStatus.Rented)
       {
-        // Status = Available olur, stok otomatik artar, km güncellenir
         vehicle.Return(_req.ReturnKilometer);
         _vehicleRepo.Update(vehicle);
       }
 
       _reservationRepo.Update(reservation);
 
-      // 4. TEK TRANSACTION: Hem rezervasyon tamamlandı hem araç stoğa döndü
+      // 4. Tek transaction
       await _unit.SaveChangesAsync(_token);
 
       return Result<bool>.Succeed(true);
-
     }
     catch (DomainValidationException _ex)
     {
-      return Result<bool>.Failure(_ex.Message);
+      return Result<bool>.Failure(400, _ex.Message);
     }
     catch (Exception _ex)
     {
-      return Result<bool>.Failure($"Beklenmeyen hata: {_ex.Message}");
+      return Result<bool>.Failure(500, $"Beklenmeyen hata: {_ex.Message}");
     }
   }
 }

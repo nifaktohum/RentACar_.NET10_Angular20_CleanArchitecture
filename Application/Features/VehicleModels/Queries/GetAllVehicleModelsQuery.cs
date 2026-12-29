@@ -2,13 +2,13 @@ using Application.Behaviors;
 using Application.Common.Extensions;
 using Application.Common.Models;
 using Application.Features.VehicleModels.Dto;
-using Application.Features.Vehicles.Specifications;
 using Application.Specifications;
 using Domain.Entities.Vehicles;
 using Domain.Repositories.Vehicles;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using TS.Result;
+using Application.Features.VehicleModels.Specifications;
 
 namespace Application.Features.VehicleModels.Queries;
 

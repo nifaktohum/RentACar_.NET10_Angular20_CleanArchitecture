@@ -101,7 +101,8 @@ export const navigations: NavigationModel[] = [
     haveSubMenu: true,
     subMenus: [
       { title: 'Tüm Kiralamalar', url: '/admin/rentals', icon: 'ri-list-check', role: 'Rentals.Read', haveSubMenu: false },
-      { title: 'Yeni Kiralama', url: '/admin/rentals/create', icon: 'ri-add-circle-line', role: 'Rentals.Create', haveSubMenu: false }
+      { title: 'Yeni Kiralama', url: '/admin/rentals/create', icon: 'ri-add-circle-line', role: 'Rentals.Create', haveSubMenu: false },
+      { title: 'Aktif Kiralamalar', url: '/admin/rentals/active', role: 'Rentals.Read', haveSubMenu: false }
     ],
   },
 

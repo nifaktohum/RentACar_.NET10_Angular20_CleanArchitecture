@@ -85,59 +85,37 @@
               <div class="form-grid">
                 <div class="field">
                   <label>Alış Şubesi <span class="required">*</span></label>
-                <p-select
-                  [options]="branches()"
-                  optionLabel="name"
-                  [ngModel]="selectedPickupBranch()"
-                  (ngModelChange)="selectedPickupBranch.set($event); onDatesOrBranchChanged();  saveDraft()"
-                  placeholder="Şube seç"
-                  [filter]="true"
-                  filterBy="name"
-                  class="w-full">
+                  <p-select [options]="branches()" optionLabel="name" [ngModel]="selectedPickupBranch()"
+                    (ngModelChange)="selectedPickupBranch.set($event); onDatesOrBranchChanged();  saveDraft()"
+                    placeholder="Şube seç" [filter]="true" filterBy="name" class="w-full">
                   </p-select>
                 </div>
 
                 <div class="field">
                   <label>İade Şubesi</label>
-                  <p-select
-                    [options]="branches()"
-                    optionLabel="name"
-                    [ngModel]="selectedReturnBranch()"
+                  <p-select [options]="branches()" optionLabel="name" [ngModel]="selectedReturnBranch()"
                     (ngModelChange)="selectedReturnBranch.set($event);  saveDraft()"
-                    placeholder="Farklı şube (opsiyonel)"
-                    [showClear]="true"
-                    [filter]="true"
-                    filterBy="name"
+                    placeholder="Farklı şube (opsiyonel)" [showClear]="true" [filter]="true" filterBy="name"
                     class="w-full">
-                    </p-select>
+                  </p-select>
                   <small class="field-hint">Boş bırakılırsa alış şubesi ile aynıdır.</small>
                 </div>
 
                 <div class="field">
                   <label>Başlangıç Tarihi <span class="required">*</span></label>
-                <p-datepicker
-                  [ngModel]="startDate()"
-                  (ngModelChange)="startDate.set($event); onDatesOrBranchChanged();  saveDraft()"
-                  [minDate]="today"
-                  dateFormat="dd.mm.yy"
-                  placeholder="Başlangıç seç"
-                  appendTo="body"
-                  [panelStyle]="{ width: 'min-content' }"
-                  class="w-full">
+                  <p-datepicker [ngModel]="startDate()"
+                    (ngModelChange)="startDate.set($event); onDatesOrBranchChanged();  saveDraft()" [minDate]="today"
+                    dateFormat="dd.mm.yy" placeholder="Başlangıç seç" appendTo="body"
+                    [panelStyle]="{ width: 'min-content' }" class="w-full">
                   </p-datepicker>
                 </div>
 
                 <div class="field">
                   <label>Bitiş Tarihi <span class="required">*</span></label>
-                <p-datepicker
-                  [ngModel]="endDate()"
-                  (ngModelChange)="endDate.set($event); onDatesOrBranchChanged();  saveDraft()"
-                  [minDate]="minReturnDate()"
-                  dateFormat="dd.mm.yy"
-                  placeholder="Bitiş seç"
-                  appendTo="body"
-                  [panelStyle]="{ width: 'min-content' }"
-                  class="w-full">
+                  <p-datepicker [ngModel]="endDate()"
+                    (ngModelChange)="endDate.set($event); onDatesOrBranchChanged();  saveDraft()"
+                    [minDate]="minReturnDate()" dateFormat="dd.mm.yy" placeholder="Bitiş seç" appendTo="body"
+                    [panelStyle]="{ width: 'min-content' }" class="w-full">
                   </p-datepicker>
                 </div>
               </div>
@@ -216,15 +194,16 @@
         <p-step-panel [value]="4">
           <ng-template #content let-activateCallback="activateCallback">
             <div class="step-content protection-step">
-        
+
               <div class="top-bar">
                 <div class="total-price-header">
                   Toplam: <strong>{{ grandTotal() | currency: 'TRY' : '₺' : '1.0-2' }}</strong>
                 </div>
               </div>
-        
+
               @if (isLoadingProtection()) {
-              <div class="loading-state"><i class="ri-loader-4-line spin"></i><span>Koruma paketleri yükleniyor...</span></div>
+              <div class="loading-state"><i class="ri-loader-4-line spin"></i><span>Koruma paketleri
+                  yükleniyor...</span></div>
               } @else if (allProtectionPackages().length === 0) {
               <div class="empty-state"><i class="ri-shield-line"></i>
                 <p>Aktif koruma paketi bulunamadı.</p>
@@ -235,32 +214,33 @@
                 @let pricing = getActivePricing(pkg);
                 <div class="protection-card" [class.selected]="isProtectionSelected(pkg.id)"
                   (click)="selectProtectionPackage(pkg)">
-        
+
                   @if (pkg.isRecommended) { <div class="recommended-badge">Önerilen</div> }
-        
+
                   <div class="card-header">
                     <div class="radio-circle" [class.checked]="isProtectionSelected(pkg.id)">
                       @if (isProtectionSelected(pkg.id)) { <div class="inner-dot"></div> }
                     </div>
                     <h3 class="package-name">{{ pkg.name }}</h3>
                   </div>
-        
+
                   <div class="stars">
                     @for (star of [1,2,3,4,5]; track star) {
                     <i class="ri-star-fill" [class.filled]="star <= pkg.starRating"></i>
                     }
                   </div>
-        
+
                   <div class="price-section">
                     @if (pricing?.deductibleAmount) {
-                    <span class="deductible-amount">{{ pricing!.deductibleAmount | currency: 'TRY' : '₺' : '1.0-2' }}</span>
+                    <span class="deductible-amount">{{ pricing!.deductibleAmount | currency: 'TRY' : '₺' : '1.0-2'
+                      }}</span>
                     <span class="price-label">Muafiyet</span>
                     } @else {
                     <span class="deductible-amount">Muafiyetsiz</span>
                     <span class="price-label">Muafiyet</span>
                     }
                   </div>
-        
+
                   <div class="benefits-list">
                     @for (b of pkg.benefits; track b.id) {
                     <div class="benefit-item" [class.included]="b.isActive">
@@ -270,7 +250,7 @@
                     </div>
                     }
                   </div>
-        
+
                   <div class="card-footer">
                     @if (pricing?.dailyPrice) {
                     <div class="price-daily">{{ pricing!.dailyPrice | currency: 'TRY' : '₺' : '1.0-2' }} <span
@@ -283,7 +263,7 @@
                 }
               </div>
               }
-        
+
               <div class="selection-summary">
                 <h4>Kiralama Ayrıntıları</h4>
                 <div class="summary-list">
@@ -293,23 +273,30 @@
                     selectedProtectionPackage()?.name || 'Koruma paketi seçilmedi' }}</div>
                 </div>
               </div>
-        
+
             </div>
-        
+
             <div class="step-actions">
               <p-button label="Geri" severity="secondary" (onClick)="activateCallback(3)"></p-button>
-              <p-button label="İleri" icon="ri-arrow-right-line" iconPos="right" (onClick)="activateCallback(5)"></p-button>
+              <p-button label="İleri" icon="ri-arrow-right-line" iconPos="right"
+                (onClick)="activateCallback(5)"></p-button>
             </div>
           </ng-template>
         </p-step-panel>
-        
 
-        <!-- ==================== STEP 4: EXTRALAR ==================== -->
+
+        <!-- ==================== STEP 5: EXTRALAR ==================== -->
+        <!-- ==================== STEP 5: EXTRALAR ==================== -->
         <p-step-panel [value]="5">
           <ng-template #content let-activateCallback="activateCallback">
-            <div class="step-content">
-              <h3>Ekstralar</h3>
-              <p class="step-hint">İsteğe bağlı ekstralar. Seçim yapmadan da devam edebilirsiniz.</p>
+            <div class="step-content protection-step">
+
+              <!-- Üst bar: toplam -->
+              <div class="top-bar">
+                <div class="total-price-header">
+                  Toplam: <strong>{{ grandTotal() | currency: 'TRY' : '₺' : '1.0-2' }}</strong>
+                </div>
+              </div>
 
               @if (isLoadingExtras()) {
               <div class="loading-state">
@@ -322,50 +309,78 @@
                 <p>Sistemde tanımlı ekstra bulunamadı.</p>
               </div>
               } @else {
-              <div class="extras-list">
+
+              <div class="protection-grid">
                 @for (extra of allExtras(); track extra.id) {
-                <div class="extra-row" [class.selected]="isExtraSelected(extra.id)">
-                  <div class="extra-checkbox" (click)="toggleExtra(extra)">
-                    <input type="checkbox" [checked]="isExtraSelected(extra.id)" />
-                    <div class="extra-main">
-                      @if (extra.icon) {
-                      <i [class]="extra.icon"></i>
-                      } @else {
-                      <i class="ri-add-circle-line"></i>
+                <div class="protection-card" [class.selected]="isExtraSelected(extra.id)" (click)="toggleExtra(extra)">
+
+                  <div class="card-header">
+                    <div class="radio-circle" [class.checked]="isExtraSelected(extra.id)">
+                      @if (isExtraSelected(extra.id)) {
+                      <div class="inner-dot"></div>
                       }
-                      <div class="extra-text">
-                        <strong>{{ extra.name }}</strong>
-                        <small>
-                          {{ extra.price | currency: 'TRY' : '₺' : '1.0-2' }}
-                          {{ extra.priceType === 'Daily' ? '/ gün' : '/ kiralama' }}
-                        </small>
-                      </div>
                     </div>
+                    <h3 class="package-name">{{ extra.name }}</h3>
                   </div>
 
-                  @if (isExtraSelected(extra.id)) {
-                  <div class="extra-quantity">
-                <p-inputnumber
-                  [ngModel]="getExtraQuantity(extra.id)"
-                  (ngModelChange)="updateExtraQuantity(extra.id, $event);  saveDraft()"
-                  [min]="1"
-                  [showButtons]="true"
-                  buttonLayout="horizontal"
-                  [step]="1"
-                  incrementButtonIcon="ri-add-line"
-                  decrementButtonIcon="ri-subtract-line"
-                  class="qty-input">
-                  </p-inputnumber>
-                    <span class="extra-total">
-                      {{ calculateExtraPrice({ extra, quantity: getExtraQuantity(extra.id) }) | currency: 'TRY' : '₺' :
-                      '1.0-2' }}
+                  <div class="extra-icon-row">
+                    @if (extra.icon) {
+                    <i [class]="extra.icon"></i>
+                    } @else {
+                    <i class="ri-add-circle-line"></i>
+                    }
+                  </div>
+
+                  <div class="price-section">
+                    <span class="deductible-amount">{{ extra.price | currency: 'TRY' : '₺' : '1.0-2' }}</span>
+                    <span class="price-label">
+                      {{ extra.priceType === 'Daily' ? 'Günlük' : 'Tek Seferlik' }}
                     </span>
                   </div>
-                  }
+
+                  <div class="card-footer" (click)="$event.stopPropagation()">
+                    @if (!isExtraSelected(extra.id)) {
+                    <div class="extra-not-selected">Seçilmedi</div>
+                    } @else {
+                    <div class="extra-qty">
+                      <p-inputnumber [ngModel]="getExtraQuantity(extra.id)"
+                        (ngModelChange)="updateExtraQuantity(extra.id, $event)" [min]="1" [showButtons]="true"
+                        buttonLayout="horizontal" [step]="1" incrementButtonIcon="ri-add-line"
+                        decrementButtonIcon="ri-subtract-line" inputStyleClass="extra-qty-input" class="qty-input">
+                      </p-inputnumber>
+                    </div>
+                    <div class="extra-total-line">
+                      {{ calculateExtraPrice({ extra, quantity: getExtraQuantity(extra.id) }) | currency: 'TRY' : '₺' :
+                      '1.0-2' }}
+                    </div>
+                    }
+                  </div>
+
                 </div>
                 }
               </div>
+
               }
+
+              <!-- Seçim Özeti -->
+              <div class="selection-summary">
+                <h4>Kiralama Ayrıntıları</h4>
+                <div class="summary-list">
+                  <div class="summary-item">
+                    <i class="ri-checkbox-circle-fill text-success"></i>
+                    {{ getCustomerDisplayName(selectedCustomer()) }}
+                  </div>
+                  <div class="summary-item">
+                    <i class="ri-checkbox-circle-fill text-success"></i>
+                    {{ selectedExtras().length > 0 ? selectedExtras().length + ' ekstra seçildi' : 'Ekstra seçilmedi' }}
+                  </div>
+                  <div class="summary-item summary-total">
+                    <i class="ri-money-dollar-circle-fill text-success"></i>
+                    <span>Extra Toplamı: <strong>{{ extrasTotal() | currency: 'TRY' : '₺' : '1.0-2' }}</strong></span>
+                  </div>
+                </div>
+              </div>
+
             </div>
 
             <div class="step-actions">
@@ -376,36 +391,53 @@
           </ng-template>
         </p-step-panel>
 
-        <!-- ==================== STEP 5: ÖZET & ÖDEME ==================== -->
+        <!-- ==================== STEP 6: ÖZET & ÖDEME ==================== -->
         <p-step-panel [value]="6">
           <ng-template #content let-activateCallback="activateCallback">
-            <div class="step-content">
-              <h3>Özet &amp; Ödeme</h3>
+            <div class="step-content summary-step">
+
+              <!-- Üst bar: toplam -->
+              <div class="top-bar">
+                <div class="total-price-header">
+                  Toplam: <strong>{{ grandTotal() | currency: 'TRY' : '₺' : '1.0-2' }}</strong>
+                </div>
+              </div>
 
               <div class="summary-grid">
-                <div class="summary-section">
-                  <div class="summary-item">
+
+                <!-- SOL: Kiralama Bilgileri -->
+                <div class="summary-card">
+                  <div class="summary-card-header">
+                    <i class="ri-file-list-3-line"></i>
+                    <h4>Kiralama Bilgileri</h4>
+                  </div>
+
+                  <div class="summary-row">
                     <span class="summary-label">Müşteri</span>
                     <span class="summary-value">{{ getCustomerDisplayName(selectedCustomer()) }}</span>
                   </div>
-                  <div class="summary-item">
+
+                  <div class="summary-row">
                     <span class="summary-label">Araç</span>
                     <span class="summary-value">
                       {{ selectedVehicle()?.brand }} {{ selectedVehicle()?.model }}
                       <small>({{ selectedVehicle()?.plate }})</small>
                     </span>
                   </div>
-                  <div class="summary-item">
+
+                  <div class="summary-row">
                     <span class="summary-label">Alış Şubesi</span>
                     <span class="summary-value">{{ selectedPickupBranch()?.name ?? '-' }}</span>
                   </div>
-                  <div class="summary-item">
+
+                  <div class="summary-row">
                     <span class="summary-label">İade Şubesi</span>
                     <span class="summary-value">
                       {{ selectedReturnBranch()?.name ?? selectedPickupBranch()?.name ?? '-' }}
                     </span>
                   </div>
-                  <div class="summary-item">
+
+                  <div class="summary-row">
                     <span class="summary-label">Tarih</span>
                     <span class="summary-value">
                       {{ startDate() | date: 'dd MMM yyyy HH:mm' }} →
@@ -413,50 +445,93 @@
                       <small>({{ plannedDays() }} gün)</small>
                     </span>
                   </div>
+
+                  <div class="summary-row">
+                    <span class="summary-label">Koruma Paketi</span>
+                    <span class="summary-value">
+                      @if (selectedProtectionPackage(); as pkg) {
+                      {{ pkg.name }}
+                      <small>({{ getProtectionLevelLabel(pkg.protectionLevel) }})</small>
+                      } @else {
+                      <span class="muted">Seçilmedi</span>
+                      }
+                    </span>
+                  </div>
+
+                  <div class="summary-row">
+                    <span class="summary-label">Ekstralar</span>
+                    <span class="summary-value">
+                      @if (selectedExtras().length > 0) {
+                      {{ selectedExtras().length }} ekstra seçildi
+                      } @else {
+                      <span class="muted">Seçilmedi</span>
+                      }
+                    </span>
+                  </div>
                 </div>
 
-                <div class="summary-section price-section">
-                  <div class="price-row">
+                <!-- SAĞ: Fiyat Özeti -->
+                <div class="summary-card price-card">
+                  <div class="summary-card-header">
+                    <i class="ri-money-dollar-circle-line"></i>
+                    <h4>Fiyat Özeti</h4>
+                  </div>
+
+                  <div class="price-line">
                     <span>Araç Tutarı</span>
                     <span>{{ vehicleTotal() | currency: 'TRY' : '₺' : '1.0-2' }}</span>
                   </div>
+
                   @if (selectedExtras().length > 0) {
+                  <div class="price-sub-title">Ekstralar</div>
                   @for (se of selectedExtras(); track se.extra.id) {
-                  <div class="price-row extra">
+                  <div class="price-line sub">
                     <span>{{ se.extra.name }} (×{{ se.quantity }})</span>
                     <span>{{ calculateExtraPrice(se) | currency: 'TRY' : '₺' : '1.0-2' }}</span>
                   </div>
                   }
                   }
 
-                    @if (selectedProtectionPackage(); as pkg) {
-                    <div class="price-row extra">
-                      <span>{{ pkg.name }} (×{{ plannedDays() }} gün)</span>
-                      <span>{{ protectionTotalPrice() | currency: 'TRY' : '₺' : '1.0-2' }}</span>
-                    </div>
-                    }
+                  @if (selectedProtectionPackage(); as pkg) {
+                  <div class="price-line sub">
+                    <span>{{ pkg.name }} (×{{ plannedDays() }} gün)</span>
+                    <span>{{ protectionTotalPrice() | currency: 'TRY' : '₺' : '1.0-2' }}</span>
+                  </div>
+                  }
 
                   <p-divider></p-divider>
-                  <div class="price-row total">
+
+                  <div class="price-line total">
                     <span>TOPLAM</span>
                     <span>{{ grandTotal() | currency: 'TRY' : '₺' : '1.0-2' }}</span>
                   </div>
                 </div>
+
               </div>
 
-              <div class="field">
-                <label>Notlar</label>
+              <!-- Notlar -->
+              <div class="summary-card notes-card">
+                <div class="summary-card-header">
+                  <i class="ri-edit-2-line"></i>
+                  <h4>Notlar</h4>
+                </div>
                 <textarea pTextarea [ngModel]="notes()" (ngModelChange)="notes.set($event)" rows="3"
-                  placeholder="Müşteri talebi, özel not... (opsiyonel)" class="w-full">
-                </textarea>
+                  placeholder="Müşteri talebi, özel not... (opsiyonel)" class="w-full"></textarea>
               </div>
 
-              <div class="field">
-                <label>Ödeme Referans No <span class="required">*</span></label>
-                <input pInputText [ngModel]="paymentIdInput()" (ngModelChange)="paymentIdInput.set($event)"
-                  class="w-full" />
-                <small class="field-hint">Ödeme alındıktan sonra POS referans numarası.</small>
+              <!-- Ödeme Referans No (rental'a özel — reservation'da yok) -->
+              <div class="summary-card notes-card">
+                <div class="summary-card-header">
+                  <i class="ri-bank-card-line"></i>
+                  <h4>Ödeme Referansı</h4>
+                </div>
+                <div class="field" style="margin-bottom: 0;">
+                  <input pInputText [ngModel]="paymentIdInput()" (ngModelChange)="paymentIdInput.set($event)"
+                    class="w-full" placeholder="POS referans numarası" />
+                  <small class="field-hint">Ödeme alındıktan sonra POS referans numarası.</small>
+                </div>
               </div>
+
             </div>
 
             <div class="step-actions">

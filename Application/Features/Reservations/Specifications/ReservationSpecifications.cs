@@ -61,6 +61,8 @@ public sealed class GetAllReservationsSpecification : BaseSpecification<Reservat
     this.ApplyPaging(specParams ?? new ReservationSpecParams());
   }
 }
+
+
 // Müşterinin rezervasyonları
 public sealed class ReservationsByCustomerSpecification : BaseSpecification<Reservation>
 {

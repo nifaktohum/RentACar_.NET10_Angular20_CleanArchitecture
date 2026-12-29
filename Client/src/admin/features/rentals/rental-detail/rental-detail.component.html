@@ -1,14 +1,12 @@
-<!-- rental-detail.component.html -->
 @if (rental(); as _rent) {
 <div class="detail-container">
 
   <!-- Header & Geri Butonu -->
   <div class="page-header">
     <div class="header-left">
-      <p-button icon="ri-arrow-left-line" [text]="true" severity="secondary" (onClick)="goBack()"
-        pTooltip="Geri Dön"></p-button>
+      <p-button icon="ri-arrow-left-line" [text]="true" severity="secondary" (onClick)="goBack()" pTooltip="Geri Dön" />
       <h2>Kiralama Detayı</h2>
-      <p-tag [value]="getStatusLabel(_rent.status)" [severity]="getStatusSeverity(_rent.status)"></p-tag>
+      <p-tag [value]="displayStatusLabel()" [severity]="displayStatusSeverity()" />
     </div>
     <div class="header-right">
       <span class="rent-no">{{ _rent.rentalNumber }}</span>
@@ -22,7 +20,7 @@
 
       <!-- ARAÇ RESMİ KARTI -->
       <p-card styleClass="vehicle-image-card">
-        <img [src]="vehicleImageUrl()" alt="Araç Resmi" class="main-car-image" />
+        <img [src]="vehicleImageUrl()" [alt]="_rent.vehicleBrand + ' ' + _rent.vehicleModel" class="main-car-image" />
         <div class="plate-overlay">{{ _rent.vehiclePlate }}</div>
       </p-card>
 
@@ -33,8 +31,10 @@
       </p-card>
 
       <p-card header="Araç & Şube">
-        <div class="info-row"><span class="label">Araç:</span> <span>{{ _rent.vehicleBrand }} {{ _rent.vehicleModel
-            }}</span></div>
+        <div class="info-row">
+          <span class="label">Araç:</span>
+          <span>{{ _rent.vehicleBrand }} {{ _rent.vehicleModel }}</span>
+        </div>
         <div class="info-row"><span class="label">Alış Şubesi:</span> <span>{{ _rent.pickupBranchName }}</span></div>
         @if (_rent.returnBranchName) {
         <div class="info-row">
@@ -44,7 +44,7 @@
         }
       </p-card>
 
-      <!--  KORUMA PAKETİ KARTI -->
+      <!-- KORUMA PAKETİ KARTI -->
       @if (_rent.protectionPackageId) {
       <p-card header="Koruma Paketi">
         <div class="protection-detail">
@@ -52,28 +52,28 @@
             <i class="ri-shield-check-line"></i>
             <strong>{{ _rent.protectionPackageName }}</strong>
           </div>
-      
+
           <div class="info-row">
             <span class="label">Günlük Fiyat:</span>
             <span>
               @if (_rent.protectionDailyPrice) {
-                <small class="text-muted">{{ _rent.totalDays }} gün × </small>
+              <small class="text-muted">{{ _rent.totalDays }} gün × </small>
               {{ _rent.protectionDailyPrice | currency:'TRY':'₺' }}
               } @else {
               Ücretsiz
               }
             </span>
           </div>
-      
+
           @if (_rent.protectionDeductibleAmount) {
           <div class="info-row">
             <span class="label">Muafiyet:</span>
             <span class="text-warn">{{ _rent.protectionDeductibleAmount | currency:'TRY':'₺' }}</span>
           </div>
           }
-      
-          <p-divider></p-divider>
-      
+
+          <p-divider />
+
           <div class="info-row">
             <span class="label">Toplam Tutar:</span>
             <span class="text-bold">{{ _rent.protectionTotalPrice | currency:'TRY':'₺' }}</span>
@@ -82,21 +82,21 @@
       </p-card>
       }
 
-      <!-- EXTRALAR KARTI -->
+      <!-- EKSTRALAR KARTI -->
       <p-card header="Ekstralar">
         @if (_rent.extras && _rent.extras.length > 0) {
         <div class="extras-list">
-          @for (extra of _rent.extras; track extra.id) {
+          @for (extra of _rent.extras; track (extra.id ?? $index)) {
           <div class="extra-item">
             <span class="extra-name">{{ extra.productName }} ({{ extra.quantity }} Adet)</span>
-            <span class="extra-price">{{ extra.totalPrice | currency:'TRY':'₺'}}</span>
+            <span class="extra-price">{{ extra.totalPrice | currency:'TRY':'₺' }}</span>
           </div>
           }
         </div>
-        <p-divider></p-divider>
+        <p-divider />
         <div class="info-row">
-          <span class="label">Extralar Toplamı:</span>
-          <span class="text-bold">{{ _rent.extrasTotalPrice | currency:'TRY':'₺'}}</span>
+          <span class="label">Ekstralar Toplamı:</span>
+          <span class="text-bold">{{ _rent.extrasTotalPrice | currency:'TRY':'₺' }}</span>
         </div>
         } @else {
         <div class="info-row"><span class="label">Ek hizmet seçilmemiş.</span></div>
@@ -113,7 +113,9 @@
           <span>{{ _rent.endDate | date:'dd MMM yyyy, HH:mm' }}</span>
         </div>
 
-        <p-divider></p-divider>
+        @if (_rent.actualPickupAt || _rent.actualReturnAt || _rent.returnKilometer != null) {
+        <p-divider />
+        }
         @if (_rent.actualPickupAt) {
         <div class="info-row">
           <span class="label">Fiili Teslimat:</span>
@@ -126,13 +128,25 @@
           <span>{{ _rent.actualReturnAt | date:'dd MMM yyyy, HH:mm' }}</span>
         </div>
         }
-        @if (_rent.returnKilometer) {
+        @if (_rent.returnKilometer != null) {
         <div class="info-row">
           <span class="label">İade Kilometresi:</span>
           <span>{{ _rent.returnKilometer | number }} km</span>
         </div>
         }
       </p-card>
+
+      <!-- EKSPERTİZ ÖZETLERİ -->
+      @if (_rent.pickupInspection) {
+      <app-inspection-summary-card [inspection]="_rent.pickupInspection" title="Teslim Ekspertizi" icon="ri-key-2-line"
+        [pdfUrl]="'/rental-pickup-pdf/' + _rent.id" [pdfFileName]="'Teslim_Tutanagi_' + _rent.rentalNumber + '.pdf'" />
+      }
+
+      @if (_rent.returnInspection) {
+      <app-inspection-summary-card [inspection]="_rent.returnInspection" title="İade Ekspertizi"
+        icon="ri-arrow-go-back-line" [pdfUrl]="'/rental-return-pdf/' + _rent.id"
+        [pdfFileName]="'Iade_Tutanagi_' + _rent.rentalNumber + '.pdf'" />
+      }
 
     </div>
 
@@ -142,7 +156,7 @@
       <p-card header="Finansal Detaylar">
         <div class="price-row">
           <span class="label">Günlük Fiyat:</span>
-          <span>{{ _rent.dailyPrice | currency:'TRY':'₺'}}</span>
+          <span>{{ _rent.dailyPrice | currency:'TRY':'₺' }}</span>
         </div>
         @if (_rent.protectionPackageId) {
         <div class="price-row">
@@ -150,44 +164,85 @@
           <span>{{ _rent.protectionTotalPrice | currency:'TRY':'₺' }}</span>
         </div>
         }
-        @if (_rent.protectionPackageId) {
+        @if (_rent.extrasTotalPrice > 0) {
         <div class="price-row">
-          <span class="label">Toplam Extra:</span>
-          <span>{{ _rent.extrasTotalPrice| currency:'TRY':'₺' }}</span>
+          <span class="label">Ekstralar Toplamı:</span>
+          <span>{{ _rent.extrasTotalPrice | currency:'TRY':'₺' }}</span>
         </div>
         }
         <div class="price-row">
           <span class="label">Toplam Fiyat:</span>
-          <span>{{ _rent.totalPrice | currency:'TRY':'₺'}}</span>
+          <span>{{ _rent.totalPrice | currency:'TRY':'₺' }}</span>
         </div>
-        <p-divider></p-divider>
-        @if (_rent.billablePrice) {
+
+        @if (_rent.billablePrice != null && _rent.billablePrice !== _rent.totalPrice) {
+        <p-divider />
         <div class="price-row highlight">
           <span class="label">Faturalandırılan:</span>
           <span class="value">{{ _rent.billablePrice | currency:'TRY':'₺' }}</span>
         </div>
-        }
 
+        <div class="price-row diff-note">
+          <span class="label">Fark:</span>
+          <span class="value" [class.text-danger]="_rent.billablePrice > _rent.totalPrice"
+            [class.text-success]="_rent.billablePrice < _rent.totalPrice">
+            {{ (_rent.billablePrice - _rent.totalPrice) > 0 ? '+' : '' }}
+            {{ (_rent.billablePrice - _rent.totalPrice) | currency:'TRY':'₺' }}
+          </span>
+        </div>
+
+        @if (_rent.billablePrice > _rent.totalPrice) {
+        <div class="diff-explanation">
+          <i class="ri-alarm-warning-line"></i>
+          <span>Planlanan süre aşıldı. Fiili iade tarihine göre ek gün ücreti yansıtılmıştır.</span>
+        </div>
+        }
+        }
       </p-card>
 
+      <!-- İŞLEMLER KARTI -->
       <p-card header="İşlemler" styleClass="action-card">
         <div class="action-buttons">
 
-          <!-- 1. DURUM: Aktif (Kirada) -->
-          @if (_rent.status === 'Active') {
-          <p-button label="Aracı İade Al" icon="ri-key-2-line" severity="warn" styleClass="w-full"
-            (onClick)="openActionDialog('complete')">
-          </p-button>
+          @if (currentFlowState() === 'pending-pickup') {
+          <div class="status-info-box">
+            <i class="ri-information-line"></i>
+            <span>Araç henüz müşteriye teslim edilmedi. Önce teslim ekspertizini tamamlayın.</span>
+          </div>
 
-          <p-button label="İptal Et" icon="ri-close-line" severity="danger" [outlined]="true" styleClass="w-full mt-2"
-            (onClick)="openActionDialog('cancel')">
-          </p-button>
+          <p-button label="Aracı Teslim Et" icon="ri-key-line" severity="primary" styleClass="w-full"
+            (onClick)="goToPickupInspection()" />
+
+          <p-button label="İptal Et" icon="ri-close-line" severity="danger" [outlined]="true" styleClass="w-full"
+            (onClick)="openActionDialog('cancel')" />
           }
 
-          <!-- 2. DURUM: Kapatılmış (Completed veya Cancelled) -->
-          @if (_rent.status === 'Completed' || _rent.status === 'Cancelled') {
-          <div class="status-message mt-2">
-            <i class="ri-information-line"></i> Bu kiralama kapatılmıştır, işlem yapılamaz.
+          @if (currentFlowState() === 'active') {
+          <p-button label="Aracı İade Al" icon="ri-key-2-line" severity="warn" styleClass="w-full"
+            (onClick)="openActionDialog('complete')" />
+          }
+
+          @if (currentFlowState() === 'overdue') {
+          <div class="status-info-box overdue-box">
+            <i class="ri-alarm-warning-line"></i>
+            <span>
+              Bu kiralamanın süresi geçmiş! Araç hâlâ müşteride.
+              En kısa sürede iade alın.
+            </span>
+          </div>
+
+          <p-button label="Aracı İade Al" icon="ri-key-2-line" severity="danger" styleClass="w-full"
+            (onClick)="openActionDialog('complete')" />
+          }
+
+          @if (currentFlowState() === 'completed' || currentFlowState() === 'cancelled') {
+          <div class="status-message">
+            <i class="ri-information-line"></i>
+            @if (currentFlowState() === 'completed') {
+            Bu kiralama tamamlanmıştır, işlem yapılamaz.
+            } @else {
+            Bu kiralama iptal edilmiştir, işlem yapılamaz.
+            }
           </div>
           }
 
@@ -199,43 +254,25 @@
 </div>
 }
 
-
-<!-- AKSİYON DIALOG -->
+<!-- AKSİYON DIALOG (sadece İPTAL için) -->
 <p-dialog [header]="getActionLabel(pendingAction())" [(visible)]="displayActionDialog" [modal]="true"
   [style]="{ width: '450px' }">
 
   <div class="dialog-content">
-
-    <!-- Complete ise Tarih/Saat ve Kilometre göster -->
-    @if (pendingAction() === 'complete') {
-    <div class="dialog-field">
-      <label>Fiili İade Zamanı</label>
-      <input pInputText type="datetime-local" [(ngModel)]="actualDateInput" class="w-full" />
-    </div>
-
-    <div class="dialog-field">
-      <label>Dönüş Kilometresi</label>
-      <p-inputNumber [(ngModel)]="returnKilometerInput" [showButtons]="true" class="w-full">
-      </p-inputNumber>
-    </div>
-    }
-
-    <!-- Cancel ise Sadece Sebep göster -->
     @if (pendingAction() === 'cancel') {
     <div class="dialog-field">
-      <label>İptal Sebebi</label>
-      <textarea pTextarea [ngModel]="cancelReasonInput()" (ngModelChange)="cancelReasonInput.set($event)" rows="3"
-        class="w-full" placeholder="Neden iptal ediliyor?">
-      </textarea>
+      <label for="cancelReasonTextarea">İptal Sebebi</label>
+      <textarea id="cancelReasonTextarea" pTextarea [ngModel]="cancelReasonInput()"
+        (ngModelChange)="cancelReasonInput.set($event)" rows="3" class="w-full"
+        placeholder="Neden iptal ediliyor?"></textarea>
     </div>
     }
-
   </div>
 
-  <ng-template pTemplate="footer">
+  <ng-template #footer>
     <div class="dialog-footer">
-      <p-button label="Vazgeç" severity="secondary" (onClick)="displayActionDialog.set(false)"></p-button>
-      <p-button label="Onayla" severity="primary" [loading]="isSubmitting()" (onClick)="confirmAction()"></p-button>
+      <p-button label="Vazgeç" severity="secondary" (onClick)="displayActionDialog.set(false)" />
+      <p-button label="Onayla" severity="primary" [loading]="isSubmitting()" (onClick)="confirmAction()" />
     </div>
   </ng-template>
 </p-dialog>

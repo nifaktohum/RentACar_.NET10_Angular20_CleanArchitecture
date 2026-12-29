@@ -13,6 +13,7 @@ namespace Domain.Entities.Rentals;
 public sealed class Rental : BaseEntity
 {
   private readonly List<RentalExtra> _extras = new();
+  private readonly List<VehicleInspection> _inspections = new();
 
   private Rental() : base(Guid.Empty)
   {
@@ -33,7 +34,8 @@ public sealed class Rental : BaseEntity
       decimal dailyPrice,
       string? notes,
       Guid createdBy,
-      bool isFullPaymentPaid = true
+      bool isFullPaymentPaid = true,
+      DateTimeOffset? utcNow = null
   ) : base(createdBy)
   {
     if (string.IsNullOrWhiteSpace(rentalNumber))
@@ -48,16 +50,19 @@ public sealed class Rental : BaseEntity
     if (pickupBranchId == Guid.Empty)
       throw new DomainValidationException("Alış şubesi zorunludur!");
 
-    if (returnBranchId.HasValue && returnBranchId.Value == Guid.Empty)
+    if (returnBranchId is { } retId && retId == Guid.Empty)
       throw new DomainValidationException("İade şubesi geçersizdir!");
 
     if (dailyPrice <= 0)
       throw new DomainValidationException("Günlük ücret sıfırdan büyük olmalıdır!");
 
-    if (startDate >= endDate)
+    var startUtc = startDate.ToUniversalTime();
+    var endUtc = endDate.ToUniversalTime();
+
+    if (startUtc >= endUtc)
       throw new DomainValidationException("Başlangıç tarihi bitiş tarihinden önce olmalıdır!");
 
-    var now = DateTimeOffset.UtcNow;
+    var nowUtc = (utcNow ?? DateTimeOffset.UtcNow).ToUniversalTime();
 
     RentalNumber = rentalNumber.Trim();
     CustomerId = customerId;
@@ -67,20 +72,20 @@ public sealed class Rental : BaseEntity
     PickupBranchId = pickupBranchId;
     PickupBranch = null!;
     ReturnBranchId = returnBranchId;
-    StartDate = startDate;
-    EndDate = endDate;
+    StartDate = startUtc;
+    EndDate = endUtc;
     DailyPrice = dailyPrice;
     Notes = notes;
 
-
-    TotalDays = CalculateRentalDays(startDate, endDate);
+    TotalDays = CalculateRentalDays(startUtc, endUtc);
     TotalPrice = DailyPrice * TotalDays;
 
-    Status = RentalStatus.Active;
-    ActualPickupAt = now;
+    // Rental Pending başlar; teslimat ile Active olur.
+    Status = RentalStatus.Pending;
+    ActualPickupAt = null;
 
     FullPaymentPaid = isFullPaymentPaid;
-    FullPaymentPaidAt = isFullPaymentPaid ? now : null;
+    FullPaymentPaidAt = isFullPaymentPaid ? nowUtc : null;
   }
 
   public string RentalNumber { get; private set; }
@@ -102,43 +107,52 @@ public sealed class Rental : BaseEntity
   public decimal TotalPrice { get; private set; }
   public decimal? BillablePrice { get; private set; }
 
-  // ---------- Ödeme: Tam Ödeme (Katman 3) ----------
   public bool FullPaymentPaid { get; private set; }
   public DateTimeOffset? FullPaymentPaidAt { get; private set; }
   public string? PaymentId { get; private set; }
 
-  // ---------- Durum ve Süreler ----------
   public RentalStatus Status { get; private set; }
   public string? CancellationReason { get; private set; }
   public DateTimeOffset? CompletedAt { get; private set; }
   public DateTimeOffset? CancelledAt { get; private set; }
 
-  // ---------- Koruma Paketi ----------
   public Guid? ProtectionPackageId { get; private set; }
   public ProtectionPackage? ProtectionPackage { get; private set; }
-  // Fiyat snapshot (paket sonradan değişse bile rezervasyon etkilenmez)
   public decimal? ProtectionDailyPrice { get; private set; }
   public decimal? ProtectionDeductibleAmount { get; private set; }
   public decimal ProtectionTotalPrice { get; private set; }
 
-  // ---------- Extras ----------
   public IReadOnlyCollection<RentalExtra> Extras => _extras.AsReadOnly();
   public string? Notes { get; private set; }
   public string? AdminNotes { get; private set; }
 
-  private readonly List<VehicleInspection> _inspections = new();
   public IReadOnlyCollection<VehicleInspection> Inspections => _inspections.AsReadOnly();
 
   public VehicleInspection? PickupInspection => _inspections.FirstOrDefault(i => i.Type == InspectionType.Pickup);
   public VehicleInspection? ReturnInspection => _inspections.FirstOrDefault(i => i.Type == InspectionType.Return);
 
-
   // ==================== DOMAIN METOTLARI ====================
+
+  public void Activate(Guid updatedBy, DateTimeOffset? actualPickupAt = null, DateTimeOffset? utcNow = null)
+  {
+    if (Status != RentalStatus.Pending)
+      throw new DomainValidationException("Sadece 'Pending' durumdaki kiralamalar aktifleştirilebilir!");
+
+    var nowUtc = (utcNow ?? DateTimeOffset.UtcNow).ToUniversalTime();
+    var pickupUtc = (actualPickupAt ?? nowUtc).ToUniversalTime();
+
+    if (pickupUtc > nowUtc.AddMinutes(5))
+      throw new DomainValidationException("Teslim alma zamanı gelecekte olamaz!");
+
+    Status = RentalStatus.Active;
+    ActualPickupAt = pickupUtc;
+    UpdateMetadata(updatedBy);
+  }
 
   public void SetProtectionPackage(ProtectionPackage package, ProtectionPricing pricing)
   {
-    if (package == null) throw new ArgumentNullException(nameof(package));
-    if (pricing == null) throw new ArgumentNullException(nameof(pricing));
+    ArgumentNullException.ThrowIfNull(package);
+    ArgumentNullException.ThrowIfNull(pricing);
 
     if (ProtectionPackageId.HasValue)
       throw new DomainValidationException("Bu kiralamaya zaten koruma paketi eklenmiş!");
@@ -152,16 +166,14 @@ public sealed class Rental : BaseEntity
     ProtectionDeductibleAmount = pricing.DeductibleAmount;
     ProtectionTotalPrice = (pricing.DailyPrice ?? 0m) * TotalDays;
 
-    RecalculateTotalPrice(); // ✅ Fiyatı güncelle
+    RecalculateTotalPrice();
   }
 
   public void SetVehicle(Vehicle vehicle)
   {
     ArgumentNullException.ThrowIfNull(vehicle);
-
     if (vehicle.Id != VehicleId)
       throw new DomainValidationException("Araç ID uyuşmuyor!");
-
     Vehicle = vehicle;
   }
 
@@ -186,7 +198,7 @@ public sealed class Rental : BaseEntity
     if (ReturnBranchId.HasValue && returnBranch is null)
       throw new DomainValidationException("İade şubesi ID'si var ama branch null!");
 
-    if (ReturnBranchId.HasValue && returnBranch!.Id != ReturnBranchId.Value)
+    if (ReturnBranchId is { } retId && returnBranch!.Id != retId)
       throw new DomainValidationException("İade şubesi ID uyuşmuyor!");
 
     ReturnBranch = returnBranch;
@@ -196,60 +208,86 @@ public sealed class Rental : BaseEntity
   {
     if (string.IsNullOrWhiteSpace(paymentId))
       throw new DomainValidationException("Ödeme ID boş olamaz!");
-
     PaymentId = paymentId.Trim();
   }
 
-  public void MarkPaymentCompleted(string paymentId, Guid updatedBy, DateTimeOffset? paidAt = null)
+  public void MarkPaymentCompleted(string paymentId, Guid updatedBy, DateTimeOffset? paidAt = null, DateTimeOffset? utcNow = null)
   {
     SetPaymentId(paymentId);
+    var nowUtc = (utcNow ?? DateTimeOffset.UtcNow).ToUniversalTime();
     FullPaymentPaid = true;
-    FullPaymentPaidAt = paidAt ?? DateTimeOffset.UtcNow;
+    FullPaymentPaidAt = (paidAt ?? nowUtc).ToUniversalTime();
     UpdateMetadata(updatedBy);
   }
 
-  public void MarkAsCompleted(DateTimeOffset actualReturnAt, int returnKilometer, Guid updatedBy)
+  public void MarkAsCompleted(
+      DateTimeOffset actualReturnAt,
+      int returnKilometer,
+      Guid updatedBy,
+      decimal? lateFee = null,
+      DateTimeOffset? utcNow = null)
   {
-    if (Status != RentalStatus.Active)
-      throw new DomainValidationException("Sadece 'Active' durumdaki kiralamalar tamamlanabilir!");
+    if (Status is not (RentalStatus.Active or RentalStatus.Overdue))
+      throw new DomainValidationException("Sadece 'Active' veya 'Overdue' durumdaki kiralamalar tamamlanabilir!");
 
-    // ⭐ actualReturnAt'i UTC'ye çevir (frontend'den ne gelirse gelsin)
+    var nowUtc = (utcNow ?? DateTimeOffset.UtcNow).ToUniversalTime();
     var actualReturnAtUtc = actualReturnAt.ToUniversalTime();
-    var nowUtc = DateTimeOffset.UtcNow;
 
-    // Gelecek tarih kontrolü (UTC'de)
-    if (actualReturnAtUtc > nowUtc)
+    if (actualReturnAtUtc > nowUtc.AddMinutes(5))
       throw new DomainValidationException("İade zamanı gelecekte olamaz!");
 
-    // Teslim alma tarihinden önce olamaz (UTC'de)
-    if (ActualPickupAt.HasValue && actualReturnAtUtc < ActualPickupAt.Value.ToUniversalTime())
+    var pickupTimeUtc = (ActualPickupAt ?? StartDate).ToUniversalTime();
+    if (actualReturnAtUtc < pickupTimeUtc)
       throw new DomainValidationException("İade zamanı teslim alma zamanından önce olamaz!");
 
-    // Çok eski tarih kontrolü (UTC'de)
-    var todayUtc = DateOnly.FromDateTime(nowUtc.UtcDateTime);
-    var returnDateUtc = DateOnly.FromDateTime(actualReturnAtUtc.UtcDateTime);
-    var dayDifference = todayUtc.DayNumber - returnDateUtc.DayNumber;
+    var dayDifference = nowUtc.UtcDateTime.Date.Subtract(actualReturnAtUtc.UtcDateTime.Date).Days;
     if (dayDifference > 7)
-      throw new DomainValidationException($"İade zamanı çok eski! En fazla 7 gün öncesi olabilir. Girilen: {actualReturnAtUtc:dd.MM.yyyy HH:mm}");
+    {
+      throw new DomainValidationException(
+          $"İade zamanı çok eski! En fazla 7 gün öncesi olabilir. Girilen: {actualReturnAtUtc:dd.MM.yyyy HH:mm}");
+    }
 
     if (returnKilometer < 0)
       throw new DomainValidationException("İade kilometresi negatif olamaz!");
 
-    var now = DateTimeOffset.UtcNow;
-    var pickupTime = ActualPickupAt ?? StartDate;
-    var billableDays = CalculateRentalDays(pickupTime, actualReturnAtUtc);
+    if (PickupInspection is not null && returnKilometer < PickupInspection.Kilometer)
+    {
+      throw new DomainValidationException(
+          $"İade kilometresi ({returnKilometer:N0}) teslim kilometresinden ({PickupInspection.Kilometer:N0}) küçük olamaz!");
+    }
+
+    if (lateFee is < 0)
+      throw new DomainValidationException("Gecikme cezası negatif olamaz!");
+
+    // Tutarlı faturalandırma: erken iade olsa bile planlanan bitişe kadar,
+    // geç iade olursa fiili iade zamanına kadar gün hesabı yapılır.
+    var plannedEndUtc = EndDate.ToUniversalTime();
+    var billableEndUtc = actualReturnAtUtc < plannedEndUtc ? plannedEndUtc : actualReturnAtUtc;
+
+    var billableDays = CalculateRentalDays(pickupTimeUtc, billableEndUtc);
     var extrasTotal = _extras.Sum(e => e.TotalPrice);
+    var appliedLateFee = lateFee ?? 0m;
 
     Status = RentalStatus.Completed;
-    ActualReturnAt = actualReturnAtUtc;  // ⭐ UTC olarak sakla
+    ActualReturnAt = actualReturnAtUtc;
     ReturnKilometer = returnKilometer;
-    CompletedAt = now;
-    BillablePrice = (DailyPrice * billableDays) + extrasTotal + ProtectionTotalPrice;
+    CompletedAt = nowUtc;
+    BillablePrice = (DailyPrice * billableDays) + extrasTotal + ProtectionTotalPrice + appliedLateFee;
 
     UpdateMetadata(updatedBy);
   }
 
-  public void Cancel(string reason, Guid updatedBy)
+  /// Süresi geçmiş aktif kiralamayı "Gecikmiş" (Overdue) durumuna alır.
+  public void MarkAsOverdue(Guid updatedBy)
+  {
+    if (Status != RentalStatus.Active)
+      throw new DomainValidationException("Sadece 'Active' durumdaki kiralamalar gecikmiş olarak işaretlenebilir!");
+
+    Status = RentalStatus.Overdue;
+    UpdateMetadata(updatedBy);
+  }
+
+  public void Cancel(string reason, Guid updatedBy, DateTimeOffset? utcNow = null)
   {
     if (Status == RentalStatus.Completed)
       throw new DomainValidationException("Tamamlanmış kiralama iptal edilemez!");
@@ -257,12 +295,20 @@ public sealed class Rental : BaseEntity
     if (Status == RentalStatus.Cancelled)
       throw new DomainValidationException("Kiralama zaten iptal edilmiş!");
 
+    if (Status == RentalStatus.Overdue)
+      throw new DomainValidationException("Gecikmiş kiralamalar iptal edilemez, önce iade alınmalıdır!");
+
+    if (Status is not (RentalStatus.Pending or RentalStatus.Active))
+      throw new DomainValidationException("Sadece bekleyen veya aktif kiralamalar iptal edilebilir!");
+
     if (string.IsNullOrWhiteSpace(reason))
       throw new DomainValidationException("İptal sebebi zorunludur!");
 
+    var nowUtc = (utcNow ?? DateTimeOffset.UtcNow).ToUniversalTime();
+
     Status = RentalStatus.Cancelled;
     CancellationReason = reason.Trim();
-    CancelledAt = DateTimeOffset.UtcNow;
+    CancelledAt = nowUtc;
 
     UpdateMetadata(updatedBy);
   }
@@ -274,11 +320,8 @@ public sealed class Rental : BaseEntity
     if (extra.RentalId != Guid.Empty && extra.RentalId != Id)
       throw new DomainValidationException("Ekstra kaydı bu kiralamaya ait değil!");
 
-    if (Status != RentalStatus.Active)
-      throw new DomainValidationException("Sadece aktif kiralamalara ekstra eklenebilir!");
-
-    if (extra.RentalId != Guid.Empty && extra.RentalId != Id)
-      throw new DomainValidationException("Ekstra kaydı bu kiralamaya ait değil!");
+    if (Status is not (RentalStatus.Pending or RentalStatus.Active or RentalStatus.Overdue))
+      throw new DomainValidationException("Sadece bekleyen, aktif veya gecikmiş kiralamalara ekstra eklenebilir!");
 
     if (_extras.Any(e => e.ExtraId == extra.ExtraId))
       throw new DomainValidationException("Bu ekstra zaten eklenmiş!");
@@ -288,9 +331,24 @@ public sealed class Rental : BaseEntity
     UpdateMetadata(updatedBy);
   }
 
+  public void RemoveExtra(Guid extraId, Guid updatedBy)
+  {
+    var extra = _extras.FirstOrDefault(e => e.ExtraId == extraId);
+    if (extra == null)
+      throw new DomainValidationException("Bu ekstra kiralamada bulunamadı!");
+
+    if (Status is not (RentalStatus.Pending or RentalStatus.Active or RentalStatus.Overdue))
+      throw new DomainValidationException("Sadece bekleyen, aktif veya gecikmiş kiralamalardan ekstra çıkarılabilir!");
+
+    _extras.Remove(extra);
+    RecalculateTotalPrice();
+    UpdateMetadata(updatedBy);
+  }
+
   public void AddInspection(VehicleInspection inspection)
   {
-    if (inspection == null) throw new ArgumentNullException(nameof(inspection));
+    ArgumentNullException.ThrowIfNull(inspection);
+
     if (inspection.RentalId != Id)
       throw new DomainValidationException("Ekspertiz kiralama ID'si uyuşmuyor!");
 
@@ -300,11 +358,15 @@ public sealed class Rental : BaseEntity
     _inspections.Add(inspection);
   }
 
+  public void SetAdminNotes(string? adminNotes, Guid updatedBy)
+  {
+    AdminNotes = adminNotes;
+    UpdateMetadata(updatedBy);
+  }
+
   private void RecalculateTotalPrice()
   {
-    var extrasTotal = _extras.Sum(e => e.TotalPrice);
-    // ✅ ProtectionTotalPrice'ı da toplama ekledik
-    TotalPrice = (DailyPrice * TotalDays) + extrasTotal + ProtectionTotalPrice;
+    TotalPrice = (DailyPrice * TotalDays) + _extras.Sum(e => e.TotalPrice) + ProtectionTotalPrice;
   }
 
   private static int CalculateRentalDays(DateTimeOffset start, DateTimeOffset end)

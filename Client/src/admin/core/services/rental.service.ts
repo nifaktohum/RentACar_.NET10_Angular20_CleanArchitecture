@@ -5,8 +5,9 @@ import { CreateRentalRequest } from '../models/rental/rental-create.model';
 import { Observable } from 'rxjs';
 import { PagedResult, Result } from '../../../core/models/result.model';
 import { Rental } from '../models/rental/rental.model';
-import { RentalDetail } from '../models/rental/rental-detail.model';
 import { BYPASS_INTERCEPTOR } from '../../../core/interceptors/error.interceptor';
+import { RentalDetailModel } from '../models/rental/rental-detail.model';
+import { RentalStatsModel } from '../models/rental/rental-stats.model';
 
 @Injectable({
   providedIn: 'root',
@@ -44,8 +45,8 @@ export class RentalService {
   }
 
   // ==================== GET BY ID (Detay) ====================
-  getById(id: string): Observable<Result<RentalDetail>> {
-    return this.http.get<Result<RentalDetail>>(`${this.apiUrl}/get-by-id/${id}`, {
+  getById(id: string): Observable<Result<RentalDetailModel>> {
+    return this.http.get<Result<RentalDetailModel>>(`${this.apiUrl}/get-by-id/${id}`, {
       context: new HttpContext().set(BYPASS_INTERCEPTOR, true) 
     });
   }
@@ -61,6 +62,13 @@ export class RentalService {
     return this.http.get<Result<PagedResult<Rental>>>(`${this.apiUrl}/get-all`, {
       params: httpParams,
       context: new HttpContext().set(BYPASS_INTERCEPTOR, true) 
+    });
+  }
+
+  // ==================== GET STATS ====================
+  getStats(): Observable<Result<RentalStatsModel>> {
+    return this.http.get<Result<RentalStatsModel>>(`${this.apiUrl}/get-stats`, {
+      context: new HttpContext().set(BYPASS_INTERCEPTOR, true)
     });
   }
 

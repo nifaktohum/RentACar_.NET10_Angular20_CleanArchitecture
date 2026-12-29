@@ -373,6 +373,14 @@ public sealed class VehiclesController : BaseApiController
     return result.IsSuccessful ? Ok(result) : BadRequest(result);
   }
 
+  [HttpGet("current-kilometer/{id:guid}")]
+  [AllowAnonymous] // veya [Authorize]
+  public async Task<IActionResult> GetCurrentKilometer(Guid id, CancellationToken token)
+  {
+    var result = await Mediator.Send(new GetDistinctKilometerQuery(id), token);
+    return result.IsSuccessful ? Ok(result) : BadRequest(result);
+  }
+
   [HttpGet("transmission-distinct")]
   [AllowAnonymous]
   public async Task<IActionResult> GetDistinctTransmissions(CancellationToken cancellationToken)

@@ -8,6 +8,8 @@ public interface IGenericRepository<T> where T : BaseEntity
   /// Belirtilen ID değerine sahip varlığı asenkron olarak getirir. Bulunamazsa null döner.
   Task<T?> GetByIdAsync(int id);
 
+  Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
   /// Varlık türüne ait tüm kayıtları salt okunur bir liste olarak getirir.
   Task<IReadOnlyList<T>> ListAllAsync();
 
@@ -22,4 +24,6 @@ public interface IGenericRepository<T> where T : BaseEntity
 
   /// Specification kullanarak verileri filtreler ve sonuçları farklı bir tipte (TResult - örn. DTO listesi) projelendirerek liste halinde döner.
   Task<IReadOnlyList<TResult>> ListAsync<TResult>(ISpecification<T, TResult> _spec);
+
+  void Delete(T entity);
 }

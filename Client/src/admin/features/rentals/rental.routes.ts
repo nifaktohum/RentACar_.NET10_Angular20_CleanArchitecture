@@ -9,6 +9,10 @@ export const RENTAL_ROUTES: Route[] = [
     data: { requiredPermission: 'Rentals.Read' }
   },
   {
+    path: 'active',
+    loadComponent: () => import('./rentals-active/rentals-active.component').then(m => m.RentalsActiveComponent)
+  },
+  {
     path: 'create',
     loadComponent: () => import('./rental-form/rental-form.component').then(m => m.RentalFormComponent),
     canActivate: [permissionAuthGuard],

@@ -4,10 +4,9 @@
   <!-- Header & Geri Butonu -->
   <div class="page-header">
     <div class="header-left">
-      <p-button icon="ri-arrow-left-line" [text]="true" severity="secondary" (onClick)="goBack()"
-        pTooltip="Geri Dön"></p-button>
+      <p-button icon="ri-arrow-left-line" [text]="true" severity="secondary" (onClick)="goBack()" pTooltip="Geri Dön" />
       <h2>Rezervasyon Detayı</h2>
-      <p-tag [value]="getStatusLabel(_res.status)" [severity]="getStatusSeverity(_res.status)"></p-tag>
+      <p-tag [value]="displayStatusLabel" [severity]="displayStatusSeverity" />
     </div>
     <div class="header-right">
       <span class="res-no">{{ _res.reservationNumber }}</span>
@@ -19,9 +18,8 @@
     <!-- SOL KOLON -->
     <div class="left-col">
 
-      <!-- 🚨 YENİ: ARAÇ RESMİ KARTI -->
       <p-card styleClass="vehicle-image-card">
-        <img [src]="vehicleImageUrl()" alt="Araç Resmi" class="main-car-image" />
+        <img [src]="vehicleImageUrl()" [alt]="_res.vehicleBrand + ' ' + _res.vehicleModel" class="main-car-image" />
         <div class="plate-overlay">{{ _res.vehiclePlate }}</div>
       </p-card>
 
@@ -32,8 +30,10 @@
       </p-card>
 
       <p-card header="Araç & Şube">
-        <div class="info-row"><span class="label">Araç:</span> <span>{{ _res.vehicleBrand }} {{ _res.vehicleModel
-            }}</span></div>
+        <div class="info-row">
+          <span class="label">Araç:</span>
+          <span>{{ _res.vehicleBrand }} {{ _res.vehicleModel }}</span>
+        </div>
         <div class="info-row"><span class="label">Alış Şubesi:</span> <span>{{ _res.pickupBranchName }}</span></div>
         @if (_res.returnBranchName) {
         <div class="info-row">
@@ -43,7 +43,6 @@
         }
       </p-card>
 
-      <!-- 🚨 YENİ: KORUMA PAKETİ KARTI -->
       @if (_res.protectionPackageId) {
       <p-card header="Koruma Paketi">
         <div class="protection-detail">
@@ -70,7 +69,7 @@
           </div>
           }
 
-          <p-divider></p-divider>
+          <p-divider />
 
           <div class="info-row">
             <span class="label">Toplam Tutar:</span>
@@ -80,21 +79,20 @@
       </p-card>
       }
 
-      <!-- 🚨 YENİ: EXTRALAR KARTI -->
       <p-card header="Ekstralar">
         @if (_res.extras && _res.extras.length > 0) {
         <div class="extras-list">
           @for (extra of _res.extras; track extra.extraId) {
           <div class="extra-item">
             <span class="extra-name">{{ extra.name }} ({{ extra.quantity }} Adet)</span>
-            <span class="extra-price">{{ extra.totalPrice | currency:'TRY':'₺'}}</span>
+            <span class="extra-price">{{ extra.totalPrice | currency:'TRY':'₺' }}</span>
           </div>
           }
         </div>
-        <p-divider></p-divider>
+        <p-divider />
         <div class="info-row">
-          <span class="label">Extralar Toplamı:</span>
-          <span class="text-bold">{{ _res.extrasTotalPrice | currency:'TRY':'₺'}}</span>
+          <span class="label">Ekstralar Toplamı:</span>
+          <span class="text-bold">{{ _res.extrasTotalPrice | currency:'TRY':'₺' }}</span>
         </div>
         } @else {
         <div class="info-row"><span class="label">Ek hizmet seçilmemiş.</span></div>
@@ -111,7 +109,9 @@
           <span>{{ _res.plannedEndDate | date:'dd MMM yyyy, HH:mm' }}</span>
         </div>
 
-        <p-divider></p-divider>
+        @if (_res.actualPickupAt || _res.actualReturnAt) {
+        <p-divider />
+        }
         @if (_res.actualPickupAt) {
         <div class="info-row">
           <span class="label">Fiili Teslimat:</span>
@@ -126,6 +126,19 @@
         }
       </p-card>
 
+      <!-- EKSPERTİZ ÖZETLERİ -->
+      @if (_res.pickupInspection) {
+      <app-inspection-summary-card [inspection]="_res.pickupInspection" title="Teslim Ekspertizi" icon="ri-key-2-line"
+        [pdfUrl]="'/reservation-pickup-pdf/' + _res.id"
+        [pdfFileName]="'Teslim_Tutanagi_' + _res.reservationNumber + '.pdf'" />
+      }
+
+      @if (_res.returnInspection) {
+      <app-inspection-summary-card [inspection]="_res.returnInspection" title="İade Ekspertizi"
+        icon="ri-arrow-go-back-line" [pdfUrl]="'/reservation-return-pdf/' + _res.id"
+        [pdfFileName]="'Iade_Tutanagi_' + _res.reservationNumber + '.pdf'" />
+      }
+
     </div>
 
     <!-- SAĞ KOLON -->
@@ -134,152 +147,149 @@
       <p-card header="Finansal Detaylar">
         <div class="price-row">
           <span class="label">Günlük Fiyat:</span>
-          <span>{{ _res.dailyPrice | currency:'TRY':'₺'}}</span>
+          <span>{{ _res.dailyPrice | currency:'TRY':'₺' }}</span>
         </div>
         <div class="price-row">
           <span class="label">Toplam Fiyat:</span>
-          <span>{{ _res.totalPrice | currency:'TRY':'₺'}}</span>
+          <span>{{ _res.totalPrice | currency:'TRY':'₺' }}</span>
         </div>
         <div class="price-row">
           <span class="label">Depozito:</span>
-          <span>{{ _res.depositAmount | currency:'TRY':'₺'}}</span>
+          <span>{{ _res.depositAmount | currency:'TRY':'₺' }}</span>
         </div>
         <div class="price-row">
           <span class="label">Kalan Tutar:</span>
-          <span>{{ _res.remainingAmount | currency:'TRY':'₺'}}</span>
+          <span>{{ _res.remainingAmount | currency:'TRY':'₺' }}</span>
         </div>
-        <p-divider></p-divider>
 
         @if (_res.protectionPackageId) {
+        <p-divider />
         <div class="price-row">
           <span class="label">Koruma Paketi:</span>
           <span>{{ _res.protectionTotalPrice | currency:'TRY':'₺' }}</span>
         </div>
         }
 
-        @if (_res.billablePrice) {
+        @if (_res.billablePrice && _res.billablePrice !== _res.totalPrice) {
         <div class="price-row highlight">
           <span class="label">Faturalandırılan:</span>
           <span class="value">{{ _res.billablePrice | currency:'TRY':'₺' }}</span>
         </div>
+
+        <div class="price-row diff-note">
+          <span class="label">Fark:</span>
+          <span class="value" [class.text-danger]="_res.billablePrice > _res.totalPrice"
+            [class.text-success]="_res.billablePrice < _res.totalPrice">
+            {{ (_res.billablePrice - _res.totalPrice) > 0 ? '+' : '' }}
+            {{ (_res.billablePrice - _res.totalPrice) | currency:'TRY':'₺' }}
+          </span>
+        </div>
+
+        @if (_res.billablePrice > _res.totalPrice) {
+        <div class="diff-explanation">
+          <i class="ri-alarm-warning-line"></i>
+          <span>Planlanan süre aşıldı. Fiili iade tarihine göre ek gün ücreti yansıtılmıştır.</span>
+        </div>
+        }
         }
 
         @if (_res.status === 'Cancelled') {
         <div class="refund-info">
-          <p-divider></p-divider>
+          <p-divider />
           <div class="price-row">
             <span class="label">İade Edilen:</span>
-            <span class="text-success">{{ _res.refundedAmount || 0 | currency:'TRY':'₺' }}</span>
+            <span class="text-success">{{ (_res.refundedAmount || 0) | currency:'TRY':'₺' }}</span>
           </div>
           <div class="price-row">
             <span class="label">Yanan Tutar:</span>
-            <span class="text-danger">{{_res.forfeitedAmount || 0 | currency:'TRY':'₺' }}</span>
+            <span class="text-danger">{{ (_res.forfeitedAmount || 0) | currency:'TRY':'₺' }}</span>
           </div>
         </div>
         }
       </p-card>
 
+      <!-- İŞLEMLER KARTI -->
       <p-card header="İşlemler" styleClass="action-card">
         <div class="action-buttons">
 
-          <!-- 1. DURUM: Ödeme Bekliyor (PendingPayment) -->
-          @if (reservation()?.status === 'PendingPayment') {
-          <p-button label="Sadece Depozito Al" icon="ri-secure-payment-line" severity="info" styleClass="w-full mb-2"
-            (onClick)="openActionDialog('deposit')">
-          </p-button>
+          @if (currentFlowState === 'pending-payment') {
+          <p-button label="Sadece Depozito Al" icon="ri-secure-payment-line" severity="info" styleClass="w-full"
+            (onClick)="openActionDialog('deposit')" />
 
           <p-button label="Tam Ödeme Al" icon="ri-money-dollar-circle-line" severity="success" styleClass="w-full"
-            (onClick)="openActionDialog('fullPayment')">
-          </p-button>
+            (onClick)="openActionDialog('fullPayment')" />
+
+          <p-button label="İptal Et" icon="ri-close-line" severity="danger" [outlined]="true" styleClass="w-full"
+            (onClick)="cancelReservation()" />
           }
 
-          <!-- 2. DURUM: Kapora Alındı, Tam Ödeme Bekliyor -->
-          @if (reservation()?.status === 'Confirmed' && !reservation()?.fullPaymentPaid) {
+          @if (currentFlowState === 'pending-deposit') {
+          <div class="status-info-box">
+            <i class="ri-time-line"></i>
+            <span>Kapora alındı. Tam ödeme bekleniyor. Araç teslimi için tam ödeme gereklidir.</span>
+          </div>
+
           <p-button label="Tam Ödeme Al" icon="ri-money-dollar-circle-line" severity="success" styleClass="w-full"
-            (onClick)="openActionDialog('fullPayment')">
-          </p-button>
+            (onClick)="openActionDialog('fullPayment')" />
+
+          <p-button label="İptal Et" icon="ri-close-line" severity="danger" [outlined]="true" styleClass="w-full"
+            (onClick)="cancelReservation()" />
           }
 
-          <!-- 3. DURUM: Tam Ödeme Alındı, Teslimat Bekliyor -->
-          @if (reservation()?.status === 'Confirmed' && reservation()?.fullPaymentPaid) {
+          @if (currentFlowState === 'pending-pickup') {
+          <div class="status-info-box">
+            <i class="ri-information-line"></i>
+            <span>Araç henüz müşteriye teslim edilmedi. Önce teslim ekspertizini tamamlayın.</span>
+          </div>
+
           <p-button label="Aracı Teslim Et" icon="ri-car-line" severity="primary" styleClass="w-full"
-            (onClick)="openActionDialog('activate')">
-          </p-button>
+            (onClick)="openActionDialog('activate')" />
+
+          <p-button label="İptal Et" icon="ri-close-line" severity="danger" [outlined]="true" styleClass="w-full"
+            (onClick)="cancelReservation()" />
           }
 
-          <!-- 4. DURUM: Kirada (Active) -->
-          @if (reservation()?.status === 'Active') {
+          @if (currentFlowState === 'active') {
           <p-button label="Aracı İade Al" icon="ri-key-2-line" severity="warn" styleClass="w-full"
-            (onClick)="openActionDialog('complete')">
-          </p-button>
+            (onClick)="openActionDialog('complete')" />
           }
 
-          <!-- İPTAL BUTONU -->
-          @if (reservation()?.status !== 'Completed' && reservation()?.status !== 'Cancelled' && reservation()?.status
-          !==
-          'Active') {
-          <p-button label="İptal Et" icon="ri-close-line" severity="danger" [outlined]="true" styleClass="w-full mt-2"
-            (onClick)="cancelReservation()">
-          </p-button>
-          }
-
-          <!-- KAPATILMIŞ İSE MESAJ -->
-          @if (reservation()?.status === 'Completed' || reservation()?.status === 'Cancelled') {
-          <div class="status-message mt-2">
-            <i class="ri-information-line"></i> Bu rezervasyon kapatılmıştır, işlem yapılamaz.
+          @if (currentFlowState === 'completed' || currentFlowState === 'cancelled') {
+          <div class="status-message">
+            <i class="ri-information-line"></i>
+            @if (currentFlowState === 'completed') {
+            Bu rezervasyon tamamlanmıştır, işlem yapılamaz.
+            } @else {
+            Bu rezervasyon iptal edilmiştir, işlem yapılamaz.
+            }
           </div>
           }
 
         </div>
       </p-card>
-
-
     </div>
   </div>
 </div>
-
-
-
 }
 
-<!-- AKSİYON DIALOG -->
+<!-- AKSİYON DIALOG (sadece ödeme için) -->
 <p-dialog [header]="getActionLabel(pendingAction())" [(visible)]="displayActionDialog" [modal]="true"
   [style]="{ width: '450px' }">
 
   <div class="dialog-content">
-
-    <!-- Depozito veya Tam Ödeme ise PaymentId göster -->
     @if (pendingAction() === 'deposit' || pendingAction() === 'fullPayment') {
     <div class="dialog-field">
-      <label>İşlem / Ödeme Referans No</label>
-      <input pInputText [(ngModel)]="paymentIdInput" class="w-full" readonly />
+      <label for="paymentRefInput">İşlem / Ödeme Referans No</label>
+      <input id="paymentRefInput" pInputText [(ngModel)]="paymentIdInput" class="w-full" readonly />
       <small class="dialog-hint">Sanal POS entegrasyonu simülasyonu.</small>
     </div>
     }
-
-    <!-- Activate veya Complete ise Tarih/Saat göster -->
-    @if (pendingAction() === 'activate' || pendingAction() === 'complete') {
-    <div class="dialog-field">
-      <label>Fiili İşlem Zamanı</label>
-      <input pInputText type="datetime-local" [(ngModel)]="actualDateInput" class="w-full" />
-    </div>
-    }
-
-    <!-- Complete ise Kilometre göster -->
-    @if (pendingAction() === 'complete') {
-    <div class="dialog-field">
-      <label>Dönüş Kilometresi</label>
-      <p-inputNumber [(ngModel)]="returnKilometerInput" [showButtons]="true" class="w-full">
-      </p-inputNumber>
-    </div>
-    }
-
   </div>
 
-  <ng-template pTemplate="footer">
+  <ng-template #footer>
     <div class="dialog-footer">
-      <p-button label="Vazgeç" severity="secondary" (onClick)="displayActionDialog.set(false)"></p-button>
-      <p-button label="Onayla" severity="primary" [loading]="isSubmitting()" (onClick)="confirmAction()"></p-button>
+      <p-button label="Vazgeç" severity="secondary" (onClick)="displayActionDialog.set(false)" />
+      <p-button label="Onayla" severity="primary" [loading]="isSubmitting()" (onClick)="confirmAction()" />
     </div>
   </ng-template>
 </p-dialog>

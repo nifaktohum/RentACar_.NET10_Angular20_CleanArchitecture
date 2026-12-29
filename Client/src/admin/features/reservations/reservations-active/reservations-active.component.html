@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <!-- ==================== İSTATİSTİK KARTLARI ==================== -->
+    <!-- İSTATİSTİK KARTLARI -->
     <div class="stats-grid">
       <div class="stat-card stat-total">
         <div class="stat-icon"><i class="ri-radar-line"></i></div>
@@ -22,7 +22,7 @@
           <span class="stat-value">{{ getActiveTotalCount() }}</span>
         </div>
       </div>
-    
+
       <div class="stat-card stat-confirmed">
         <div class="stat-icon"><i class="ri-wallet-3-line"></i></div>
         <div class="stat-content">
@@ -30,7 +30,7 @@
           <span class="stat-value">{{ getStatusCount('deposit') }}</span>
         </div>
       </div>
-    
+
       <div class="stat-card stat-pending">
         <div class="stat-icon"><i class="ri-money-dollar-circle-line"></i></div>
         <div class="stat-content">
@@ -38,7 +38,7 @@
           <span class="stat-value">{{ getStatusCount('full') }}</span>
         </div>
       </div>
-    
+
       <div class="stat-card stat-active">
         <div class="stat-icon"><i class="ri-car-line"></i></div>
         <div class="stat-content">
@@ -58,16 +58,9 @@
         </div>
         <div class="filter-field">
           <label>Durum</label>
-          <p-select
-            [options]="statusOptions"
-            optionLabel="label"
-            optionValue="value"
-            [(ngModel)]="paymentFilter"
-            (ngModelChange)="onFilterChange()"
-            placeholder="Durum Seç"
-            [showClear]="true"
-            class="filter-select">
-            </p-select>
+          <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="paymentFilter"
+            (ngModelChange)="onFilterChange()" placeholder="Durum Seç" [showClear]="true" class="filter-select">
+          </p-select>
         </div>
         <div class="filter-field filter-reset">
           <p-button icon="ri-filter-off-line" severity="secondary" [raised]="true" (onClick)="onResetFilters()">
@@ -143,15 +136,12 @@
             <td class="col-price">
               <span class="price-value">{{ res.totalPrice | currency:'TRY':'₺':'1.0-2' }}</span>
             </td>
-              <td class="col-status">
-                @if (res.status === 'Confirmed' && res.fullPaymentPaid) {
-                <p-tag value="Tam Ödendi" severity="success"></p-tag>
-                } @else if (res.status === 'Confirmed' && res.depositPaid) {
-                <p-tag value="Kapora Alındı" severity="info"></p-tag>
-                } @else if (res.status === 'Active') {
-                <p-tag value="Kirada" severity="contrast"></p-tag>
-                }
-              </td>
+
+            <!-- ✅ Durum etiketi artık pickup/return bilgisine göre çözülüyor -->
+            <td class="col-status">
+              <p-tag [value]="getReservationStatusLabel(res)" [severity]="getReservationStatusSeverity(res)"></p-tag>
+            </td>
+
             <td class="col-payment">
               <div class="payment-status">
                 @if (res.depositPaid) {
@@ -166,20 +156,23 @@
               </div>
             </td>
 
-            <!-- ⭐ AKSİYONLAR — DURUMA GÖRE -->
+            <!-- ✅ Aksiyonlar: pickup / return durumuna göre -->
             <td class="col-actions">
               <div class="action-buttons">
                 <button pButton type="button" class="p-button-text p-button-rounded btn-detail" icon="ri-eye-line"
                   pTooltip="Detay" tooltipPosition="top" (click)="navigateToDetail(res)">
                 </button>
 
-                @if (res.status === 'Confirmed') {
+                <!-- Pickup yoksa: Aracı Teslim Et -->
+                @if (res.status === 'Confirmed' && !res.hasPickupInspection && res.pickupInspection == null) {
                 <button pButton type="button" class="p-button-text p-button-rounded btn-activate" icon="ri-key-2-line"
                   pTooltip="Araç Teslim Et" tooltipPosition="top" (click)="openActivateDialog(res)">
                 </button>
                 }
 
-                @if (res.status === 'Active') {
+                <!-- Pickup var, return yoksa: İade Al -->
+                @if (res.status === 'Active' && (res.hasPickupInspection || res.pickupInspection != null) &&
+                !res.hasReturnInspection && res.returnInspection == null) {
                 <button pButton type="button" class="p-button-text p-button-rounded btn-complete"
                   icon="ri-arrow-go-back-line" pTooltip="İade Al" tooltipPosition="top"
                   (click)="openCompleteDialog(res)">
@@ -206,43 +199,4 @@
       </p-table>
     </div>
   </p-card>
-
-  <!-- ==================== ARAÇ TESLİM DIALOG ==================== -->
-  <p-dialog header="Aracı Teslim Et" [(visible)]="showActivateDialog" [modal]="true" [style]="{ width: '450px' }">
-    @if (activatingReservation(); as res) {
-    <div class="dialog-content">
-      <p><strong>{{ res.reservationNumber }}</strong> numaralı rezervasyon için araç teslim alınacak.</p>
-      <p><strong>Müşteri:</strong> {{ res.customerFullName }}</p>
-      <p><strong>Araç:</strong> {{ res.vehicleInfo }}</p>
-      <div class="field">
-        <label>Fiili Teslim Alma Zamanı</label>
-        <p-datepicker [(ngModel)]="activatePickupAt" [showTime]="true" dateFormat="dd.mm.yy"></p-datepicker>
-      </div>
-    </div>
-    }
-    <ng-template pTemplate="footer">
-      <p-button label="Vazgeç" severity="secondary" (onClick)="showActivateDialog.set(false)"></p-button>
-      <p-button label="Teslim Et" severity="success" [loading]="isActivating()"
-        (onClick)="confirmActivate()"></p-button>
-    </ng-template>
-  </p-dialog>
-
-  <!-- ==================== İADE AL DIALOG ==================== -->
-  <p-dialog header="Aracı İade Al" [(visible)]="showCompleteDialog" [modal]="true" [style]="{ width: '450px' }">
-    @if (completingReservation(); as res) {
-    <div class="dialog-content">
-      <p><strong>{{ res.reservationNumber }}</strong> numaralı rezervasyon için araç iade alınacak.</p>
-      <p><strong>Müşteri:</strong> {{ res.customerFullName }}</p>
-      <p><strong>Araç:</strong> {{ res.vehicleInfo }}</p>
-      <div class="field">
-        <label>Fiili İade Zamanı</label>
-        <p-datepicker [(ngModel)]="completeReturnAt" [showTime]="true" dateFormat="dd.mm.yy"></p-datepicker>
-      </div>
-    </div>
-    }
-    <ng-template pTemplate="footer">
-      <p-button label="Vazgeç" severity="secondary" (onClick)="showCompleteDialog.set(false)"></p-button>
-      <p-button label="İade Al" severity="success" [loading]="isCompleting()" (click)="confirmComplete()"></p-button>
-    </ng-template>
-  </p-dialog>
 </div>

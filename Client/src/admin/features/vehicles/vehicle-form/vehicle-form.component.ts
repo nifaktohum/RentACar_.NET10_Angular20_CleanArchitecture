@@ -1,20 +1,38 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+  ViewEncapsulation
+} from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
+
+/// --------- SERVİSLER -----------
 import { VehicleService } from '../../../core/services/vehicle.service';
 import { VehicleModelService } from '../../../core/services/vehicle-model.service';
 import { VehicleImageService } from '../../../core/services/vehicle-image.service';
-import { MessageService } from 'primeng/api';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { CustomConfirmDialogService } from '../../../shared/services/custom-confirm-dialog.service';
+
+/// --------- MODELLER -----------
 import { VehicleModel } from '../../../core/models/vehicle/VehicleModel.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { VehicleImage } from '../../../core/models/vehicle/vehicle-image.model';
 import { BreadCrumbModel } from '../../../core/models/breadcrumb';
+import { CreateVehicleRequest } from '../../../core/models/vehicle/create-vehicle-request';
+import { UpdateVehicleRequest } from '../../../core/models/vehicle/UpdateVehicleRequest';
+
+/// --------- YARDIMCILAR / ENV -----------
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
-import { CreateVehicleRequest } from '../../../core/models/vehicle/create-vehicle-request';
 import { environment } from '../../../../environments/environment';
+
+/// --------- PRIMENG MODÜLLERİ -----------
 import { CardModule } from 'primeng/card';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
@@ -23,8 +41,15 @@ import { Textarea } from 'primeng/textarea';
 import { FileUploadModule } from 'primeng/fileupload';
 import { ButtonModule } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { UpdateVehicleRequest } from '../../../core/models/vehicle/UpdateVehicleRequest';
 import { TooltipModule } from 'primeng/tooltip';
+import { showErrorIfNoBackendMessage } from '../../../../core/utils/api-error.util';
+import { BranchModel } from '../../../core/models/branch.model';
+import { BranchService } from '../../../../core/services/branch.service';
+
+export interface BranchOption {
+  id: string;
+  name: string;
+}
 
 @Component({
   selector: 'app-vehicle-form',
@@ -40,16 +65,15 @@ import { TooltipModule } from 'primeng/tooltip';
     ButtonModule,
     InputText,
     TooltipModule
-
   ],
   templateUrl: './vehicle-form.component.html',
   styleUrl: './vehicle-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.Emulated
 })
-
 export class VehicleFormComponent implements OnInit {
-  // ==================== INJECTS ====================
+
+  /// --------- BAĞIMLILIKLAR (INJECT) -----------
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -58,38 +82,43 @@ export class VehicleFormComponent implements OnInit {
   private vehicleService = inject(VehicleService);
   private vehicleModelService = inject(VehicleModelService);
   private vehicleImageService = inject(VehicleImageService);
+  private branchService = inject(BranchService);
   private messageService = inject(MessageService);
   private breadcrumbService = inject(BreadcrumbService);
   private customConfirmDialogService = inject(CustomConfirmDialogService);
 
-  // ==================== SIGNALS ====================
+  /// --------- SIGNALLER: VERİ -----------
   readonly vehicleModels = signal<VehicleModel[]>([]);
+  readonly branches = signal<BranchModel[]>([]);
   readonly vehicle = signal<Vehicle | null>(null);
   readonly selectedModel = signal<VehicleModel | null>(null);
 
+  /// --------- SIGNALLER: DURUM -----------
   readonly isEditMode = signal(false);
   readonly isLoading = signal(false);
   readonly isSubmitting = signal(false);
   readonly vehicleId = signal<string | null>(null);
 
-  // Image signals
+  /// --------- SIGNALLER: RESİM -----------
   readonly mainImageFile = signal<File | null>(null);
   readonly mainImagePreview = signal<string | null>(null);
   readonly additionalFiles = signal<File[]>([]);
   readonly existingImages = signal<VehicleImage[]>([]);
   readonly imagesToDelete = signal<string[]>([]);
 
-  // Distinct options
+  private activeBlobUrls = new Set<string>();
+
+  /// --------- SIGNALLER: DİNAMİK SEÇENEKLER -----------
   readonly colors = signal<string[]>([]);
   readonly fuelTypes = signal<string[]>([]);
   readonly transmissionTypes = signal<string[]>([]);
 
-  // ==================== COMPUTED ====================
-  readonly totalImageCount = computed(() => {
-    return this.existingImages().length +
-      (this.mainImageFile() ? 1 : 0) +
-      this.additionalFiles().length;
-  });
+  /// --------- COMPUTED -----------
+  readonly totalImageCount = computed(() =>
+    this.existingImages().length +
+    (this.mainImageFile() ? 1 : 0) +
+    this.additionalFiles().length
+  );
 
   readonly canAddMoreImages = computed(() => this.totalImageCount() < 11);
 
@@ -99,140 +128,147 @@ export class VehicleFormComponent implements OnInit {
     return `${model.brand} ${model.name} (${model.vehicleTypeName})`;
   });
 
-  // ==================== FORM ====================
+  /// --------- FORM -----------
   vehicleForm!: FormGroup;
 
-  // ==================== BREADCRUMB ====================
+  /// --------- BREADCRUMB -----------
   readonly breadcrumbs = signal<BreadCrumbModel[]>([
     { title: 'Araç Listesi', url: '/admin/vehicles', icon: 'ri-car-line', isActive: false },
     { title: 'Araç Ekle', url: '/admin/vehicles/create-vehicle', icon: 'ri-add-line', isActive: true }
   ]);
 
-  // ==================== LIFECYCLE ====================
+  /// --------- YAŞAM DÖNGÜSÜ -----------
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.revokeAllBlobUrls());
     this.breadcrumbService.reset(this.breadcrumbs());
+    this.loadBranches();
     this.initForm();
     this.loadVehicleModels();
     this.loadDistinctOptions();
     this.checkEditMode();
-    console.log(this.isEditMode());
-    console.log(this.mainImagePreview());
-    
   }
 
-  // ==================== FORM INIT ====================
+  /// --------- FORM BAŞLATMA -----------
   private initForm(): void {
     this.vehicleForm = this.fb.group({
-      // Temel
       vehicleModelId: ['', [Validators.required]],
       brand: [{ value: '', disabled: true }],
       model: [{ value: '', disabled: true }],
       year: ['', [Validators.required, Validators.pattern(/^\d{4}$/)]],
       plate: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{2,8}$/)]],
       color: ['', [Validators.required]],
-      branchId: ['', [Validators.required]],                    
-      vinNumber: ['', [Validators.required, Validators.minLength(17), Validators.maxLength(17)]],  
-      engineNumber: ['', [Validators.required]],                
+      branchId: ['', [Validators.required]],
+      kilometer: [0, [Validators.required, Validators.min(0)]],
+      vinNumber: ['', [Validators.required, Validators.minLength(17), Validators.maxLength(17)]],
+      engineNumber: ['', [Validators.required]],
 
-      // Teknik
       fuelType: ['', [Validators.required]],
       transmission: ['', [Validators.required]],
-      tractionType: ['', [Validators.required]],                
-      engineVolume: [0, [Validators.required, Validators.min(0.1)]],  
-      enginePower: [0, [Validators.required, Validators.min(1)]],     
-      fuelConsumption: [0, [Validators.required, Validators.min(0.1)]], 
+      tractionType: ['', [Validators.required]],
+      engineVolume: [0, [Validators.required, Validators.min(0.1)]],
+      enginePower: [0, [Validators.required, Validators.min(1)]],
+      fuelConsumption: [0, [Validators.required, Validators.min(0.1)]],
       seatCount: [4, [Validators.required, Validators.min(1), Validators.max(20)]],
       doorCount: [4, [Validators.required, Validators.min(2), Validators.max(6)]],
 
-      // Ticari
       minAge: [18, [Validators.min(18), Validators.max(99)]],
       dailyPrice: [0, [Validators.required, Validators.min(0)]],
-      depositAmount: [0, [Validators.min(0)]],                  
-      weeklyDiscountRate: [0, [Validators.min(0), Validators.max(100)]],  
-      monthlyDiscountRate: [0, [Validators.min(0), Validators.max(100)]], 
+      depositAmount: [0, [Validators.min(0)]],
+      weeklyDiscountRate: [0, [Validators.min(0), Validators.max(100)]],
+      monthlyDiscountRate: [0, [Validators.min(0), Validators.max(100)]],
 
-      // Bakım & Durum
-      lastMaintenanceKm: [0, [Validators.min(0)]],              
-      nextMaintenanceKm: [0, [Validators.min(0)]],              
-      lastMaintenanceDate: [null],                              
-      inspectionDate: [null],                                   
-      insuranceEndDate: [null],                                 
-      cascoEndDate: [null],                                     
-      tireStatus: [''],                                         
-      generalStatus: [''],                                      
+      lastMaintenanceKm: [0, [Validators.min(0)]],
+      nextMaintenanceKm: [0, [Validators.min(0)]],
+      lastMaintenanceDate: [null],
+      inspectionDate: [null],
+      insuranceEndDate: [null],
+      cascoEndDate: [null],
+      tireStatus: [''],
+      generalStatus: [''],
 
-      // Diğer
       description: ['']
     });
   }
 
-  // ==================== LOAD DATA ====================
+  private loadBranches(): void {
+    this.branchService.getBranches(1, 1000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          if (res.isSuccessful && res.data) {
+            const items = res.data.items ?? [];
+            this.branches.set(items.filter(b => b.isActive));
+          }
+        },
+        error: (err) => showErrorIfNoBackendMessage(this.messageService, err)
+      });
+  }
+
+  /// --------- ALAN NORMALİZASYONU -----------
+  protected normalizeUppercaseField(
+    controlName: 'plate' | 'vinNumber' | 'engineNumber',
+    stripSpaces = false
+  ): void {
+    const control = this.vehicleForm.get(controlName);
+    if (!control) return;
+
+    const current = control.value;
+    if (typeof current !== 'string') return;
+
+    const normalized = stripSpaces
+      ? current.trim().toUpperCase().replace(/\s+/g, '')
+      : current.trim().toUpperCase();
+
+    if (normalized !== current) {
+      control.setValue(normalized, { emitEvent: false });
+    }
+  }
+
+  /// --------- VERİ YÜKLEME -----------
   private loadVehicleModels(): void {
     this.vehicleModelService.getAll({
       pageNumber: 1,
       pageSize: 1000,
-      isInStock: true
+      isActive: true
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           if (res.isSuccessful && res.data) {
             this.vehicleModels.set(res.data.items || []);
+            const currentId = this.vehicleForm.getRawValue().vehicleModelId;
+            if (currentId) {
+              this.onVehicleModelChange(currentId);
+            }
           }
         },
-        error: () => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Hata',
-            detail: 'Araç modelleri yüklenirken hata oluştu.'
-          });
-        }
+        error: (err) => showErrorIfNoBackendMessage(this.messageService, err)
       });
   }
 
   private loadDistinctOptions(): void {
     this.vehicleService.getColorDistinct()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => {
-          if (res.isSuccessful && res.data) this.colors.set(res.data);
-        }
-      });
+      .subscribe({ next: (res) => { if (res.isSuccessful && res.data) this.colors.set(res.data); } });
 
     this.vehicleService.getFuelTypeDistinct()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => {
-          if (res.isSuccessful && res.data) this.fuelTypes.set(res.data);
-        }
-      });
+      .subscribe({ next: (res) => { if (res.isSuccessful && res.data) this.fuelTypes.set(res.data); } });
 
     this.vehicleService.getTransmissionDistinct()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => {
-          if (res.isSuccessful && res.data) this.transmissionTypes.set(res.data);
-        }
-      });
+      .subscribe({ next: (res) => { if (res.isSuccessful && res.data) this.transmissionTypes.set(res.data); } });
   }
 
-  // ==================== MODEL SELECTION ====================
-  onVehicleModelChange(modelId: string): void {
-    const model = this.vehicleModels().find(m => m.id === modelId);
-
-    if (model) {
-      this.selectedModel.set(model);
-      this.vehicleForm.patchValue({
-        brand: model.brand,
-        model: model.name
-      });
-    } else {
-      this.selectedModel.set(null);
-      this.vehicleForm.patchValue({ brand: '', model: '' });
-    }
+  onVehicleModelChange(modelId: string | null): void {
+    const model = modelId ? this.vehicleModels().find(m => m.id === modelId) ?? null : null;
+    this.selectedModel.set(model);
+    this.vehicleForm.patchValue({
+      brand: model?.brand ?? '',
+      model: model?.name ?? ''
+    });
   }
 
-  // ==================== EDIT MODE ====================
   private checkEditMode(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
@@ -258,17 +294,12 @@ export class VehicleFormComponent implements OnInit {
             this.loadExistingImages(id);
           }
         },
-        error: () => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Hata',
-            detail: 'Araç bilgileri yüklenirken hata oluştu.'
-          });
-        }
+        error: (err) => showErrorIfNoBackendMessage(this.messageService, err)
       });
   }
 
   private patchForm(vehicle: Vehicle): void {
+    const vWithKm = vehicle as Vehicle & { kilometer?: number };
     this.vehicleForm.patchValue({
       vehicleModelId: vehicle.vehicleModelId,
       brand: vehicle.brand || '',
@@ -277,6 +308,7 @@ export class VehicleFormComponent implements OnInit {
       plate: vehicle.plate,
       color: vehicle.color,
       branchId: vehicle.branchId,
+      kilometer: vWithKm.kilometer ?? vehicle.lastMaintenanceKm ?? 0,
       vinNumber: vehicle.vinNumber,
       engineNumber: vehicle.engineNumber,
       fuelType: vehicle.fuelType,
@@ -302,7 +334,6 @@ export class VehicleFormComponent implements OnInit {
       generalStatus: vehicle.generalStatus,
       description: vehicle.description
     });
-
     this.onVehicleModelChange(vehicle.vehicleModelId);
   }
 
@@ -323,34 +354,32 @@ export class VehicleFormComponent implements OnInit {
   }
 
   private updateBreadcrumb(title: string): void {
-    const breadcrumbs = this.breadcrumbs();
-    breadcrumbs[breadcrumbs.length - 1].title = `Araç ${title}`;
-    this.breadcrumbService.update(breadcrumbs);
+    const updated = this.breadcrumbs().map((item, idx, arr) =>
+      idx === arr.length - 1 ? { ...item, title: `Araç ${title}` } : item
+    );
+    this.breadcrumbs.set(updated);
+    this.breadcrumbService.update(updated);
   }
 
-  // ==================== IMAGE HANDLING ====================
+  /// --------- RESİM İŞLEMLERİ -----------
   onMainImageSelected(event: any): void {
     const files = event.files;
     if (!files || files.length === 0) return;
 
-    const file = files[0];
-
+    const file = files[0] as File;
     if (file.size > 5 * 1024 * 1024) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Uyarı',
-        detail: 'Resim 5MB\'dan büyük olamaz.'
-      });
+      this.messageService.add({ severity: 'warn', summary: 'Uyarı', detail: "Resim 5MB'dan büyük olamaz." });
       return;
     }
 
     this.mainImageFile.set(file);
-    this.mainImagePreview.set(URL.createObjectURL(file));
+    this.mainImagePreview.set(this.createTrackedBlobUrl(file));
   }
 
   removeMainImage(): void {
     this.mainImageFile.set(null);
-    this.mainImagePreview.set(null);
+    const existingMain = this.existingImages().find(img => img.isMain);
+    this.mainImagePreview.set(existingMain ? this.getImageUrl(existingMain.imageUrl) : null);
   }
 
   onAdditionalImagesSelected(event: any): void {
@@ -358,13 +387,8 @@ export class VehicleFormComponent implements OnInit {
     if (!files || files.length === 0) return;
 
     const fileList = Array.from(files) as File[];
-
     if (this.totalImageCount() + fileList.length > 11) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Uyarı',
-        detail: 'En fazla 11 resim yükleyebilirsiniz.'
-      });
+      this.messageService.add({ severity: 'warn', summary: 'Uyarı', detail: 'En fazla 11 resim yükleyebilirsiniz.' });
       return;
     }
 
@@ -392,11 +416,7 @@ export class VehicleFormComponent implements OnInit {
       () => {
         this.imagesToDelete.update(ids => [...ids, image.id]);
         this.existingImages.update(images => images.filter(img => img.id !== image.id));
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Başarılı',
-          detail: 'Resim silinecekler listesine eklendi.'
-        });
+        this.messageService.add({ severity: 'success', summary: 'Başarılı', detail: 'Resim silinecekler listesine eklendi.' });
       }
     );
   }
@@ -406,11 +426,7 @@ export class VehicleFormComponent implements OnInit {
 
     const vehicleId = this.vehicleId();
     if (!vehicleId) {
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Hata',
-        detail: 'Araç ID bulunamadı.'
-      });
+      this.messageService.add({ severity: 'error', summary: 'Hata', detail: 'Araç ID bulunamadı.' });
       return;
     }
 
@@ -424,40 +440,27 @@ export class VehicleFormComponent implements OnInit {
             next: (response) => {
               if (response.isSuccessful) {
                 this.existingImages.update(images =>
-                  images.map(img => ({
-                    ...img,
-                    isMain: img.id === image.id
-                  }))
+                  images.map(img => ({ ...img, isMain: img.id === image.id }))
                 );
                 this.mainImagePreview.set(this.getImageUrl(image.imageUrl));
-                this.messageService.add({
-                  severity: 'success',
-                  summary: 'Başarılı',
-                  detail: 'Vitrin resmi güncellendi.'
-                });
+                this.messageService.add({ severity: 'success', summary: 'Başarılı', detail: 'Vitrin resmi güncellendi.' });
               }
             },
-            error: (err) => {
-              this.messageService.add({
-                severity: 'error',
-                summary: 'Hata',
-                detail: err?.error?.errorMessages?.[0] || 'Vitrin resmi güncellenemedi.'
-              });
-            }
+            error: (err) => showErrorIfNoBackendMessage(this.messageService, err)
           });
       }
     );
   }
 
-  // ==================== SUBMIT ====================
+  /// --------- KAYIT -----------
   async onSubmit(): Promise<void> {
+    this.normalizeUppercaseField('plate', true);
+    this.normalizeUppercaseField('vinNumber');
+    this.normalizeUppercaseField('engineNumber');
+
     if (this.vehicleForm.invalid) {
       this.markAllFieldsAsTouched();
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Uyarı',
-        detail: 'Lütfen tüm zorunlu alanları doldurun.'
-      });
+      this.messageService.add({ severity: 'warn', summary: 'Uyarı', detail: 'Lütfen tüm zorunlu alanları doldurun.' });
       return;
     }
 
@@ -470,26 +473,30 @@ export class VehicleFormComponent implements OnInit {
     }
   }
 
-  // ==================== CREATE ====================
   private createVehicle(): void {
-    const request: CreateVehicleRequest = {
-      vehicleModelId: this.vehicleForm.getRawValue().vehicleModelId,
-      brand: this.vehicleForm.getRawValue().brand,
-      model: this.vehicleForm.getRawValue().model,
-      year: this.vehicleForm.value.year,
-      plate: this.vehicleForm.value.plate,
-      color: this.vehicleForm.value.color,
-      fuelType: this.vehicleForm.value.fuelType,
-      transmission: this.vehicleForm.value.transmission,
-      seatCount: this.vehicleForm.value.seatCount,
-      doorCount: this.vehicleForm.value.doorCount,
-      minAge: this.vehicleForm.value.minAge || null,
-      dailyPrice: this.vehicleForm.value.dailyPrice,
-      description: this.vehicleForm.value.description || null,
-      imageFile: this.mainImageFile()  // ⭐ TEK resim
+    const raw = this.vehicleForm.getRawValue();
+    const request: CreateVehicleRequest & { branchId?: string; vinNumber?: string; engineNumber?: string; kilometer?: number } = {
+      vehicleModelId: raw.vehicleModelId,
+      brand: raw.brand,
+      model: raw.model,
+      year: raw.year,
+      plate: raw.plate,
+      color: raw.color,
+      branchId: raw.branchId,
+      kilometer: raw.kilometer,
+      vinNumber: raw.vinNumber,
+      engineNumber: raw.engineNumber,
+      fuelType: raw.fuelType,
+      transmission: raw.transmission,
+      seatCount: raw.seatCount,
+      doorCount: raw.doorCount,
+      minAge: raw.minAge || null,
+      dailyPrice: raw.dailyPrice,
+      description: raw.description || null,
+      imageFile: this.mainImageFile()
     };
 
-    this.vehicleService.create(request)
+    this.vehicleService.create(request as CreateVehicleRequest)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isSubmitting.set(false))
@@ -498,8 +505,6 @@ export class VehicleFormComponent implements OnInit {
         next: (res) => {
           if (res.isSuccessful && res.data) {
             const newVehicleId = res.data.id;
-
-            // ⭐ Ek resimler varsa yükle
             if (this.additionalFiles().length > 0) {
               this.uploadAdditionalImages(newVehicleId);
             } else {
@@ -507,43 +512,36 @@ export class VehicleFormComponent implements OnInit {
             }
           }
         },
-        error: (err) => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Hata',
-            detail: err?.error?.errorMessages?.[0] || 'Araç oluşturulamadı.'
-          });
-        }
+        error: (err) => showErrorIfNoBackendMessage(this.messageService, err)
       });
   }
 
-  // ==================== UPDATE ====================
   private updateVehicle(): void {
     const id = this.vehicleId();
-    const v = this.vehicle();  // mevcut araç verisi (artık tüm alanlar var)
+    const v = this.vehicle();
     if (!id || !v) return;
 
-    const request: UpdateVehicleRequest = {
-      id: id,
-      // Form'dan gelenler (kullanıcı değiştirebilir)
-      brand: this.vehicleForm.getRawValue().brand,
-      model: this.vehicleForm.getRawValue().model,
-      year: this.vehicleForm.value.year,
-      plate: this.vehicleForm.value.plate,
-      color: this.vehicleForm.value.color,
-      vehicleModelId: this.vehicleForm.getRawValue().vehicleModelId,
-      fuelType: this.vehicleForm.value.fuelType,
-      transmission: this.vehicleForm.value.transmission,
-      seatCount: this.vehicleForm.value.seatCount,
-      doorCount: this.vehicleForm.value.doorCount,
-      minAge: this.vehicleForm.value.minAge || null,
-      dailyPrice: this.vehicleForm.value.dailyPrice,
-      description: this.vehicleForm.value.description || null,
+    const raw = this.vehicleForm.getRawValue();
+    const request: UpdateVehicleRequest & { kilometer?: number } = {
+      id,
+      brand: raw.brand,
+      model: raw.model,
+      year: raw.year,
+      plate: raw.plate,
+      color: raw.color,
+      vehicleModelId: raw.vehicleModelId,
+      fuelType: raw.fuelType,
+      transmission: raw.transmission,
+      seatCount: raw.seatCount,
+      doorCount: raw.doorCount,
+      minAge: raw.minAge || null,
+      dailyPrice: raw.dailyPrice,
+      description: raw.description || null,
 
-      // Form'da olmayanlar — mevcut değerlerden al
-      branchId: v.branchId,
-      vinNumber: v.vinNumber,
-      engineNumber: v.engineNumber,
+      branchId: raw.branchId || v.branchId,
+      vinNumber: raw.vinNumber || v.vinNumber,
+      engineNumber: raw.engineNumber || v.engineNumber,
+      kilometer: raw.kilometer,
       tractionType: v.tractionType,
       engineVolume: v.engineVolume,
       enginePower: v.enginePower,
@@ -559,7 +557,7 @@ export class VehicleFormComponent implements OnInit {
       cascoEndDate: v.cascoEndDate,
       tireStatus: v.tireStatus,
       generalStatus: v.generalStatus,
-      isActive: v.isActive,
+      isActive: v.isActive
     };
 
     this.vehicleService.update(request)
@@ -577,16 +575,10 @@ export class VehicleFormComponent implements OnInit {
             }
           }
         },
-        error: (err) => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Hata',
-            detail: err?.error?.errorMessages?.[0] || 'Araç güncellenemedi.'
-          });
-        }
+        error: (err) => showErrorIfNoBackendMessage(this.messageService, err)
       });
   }
-  // ==================== EK RESİM YÜKLE ====================
+
   private uploadAdditionalImages(vehicleId: string): void {
     const files = this.additionalFiles();
     if (files.length === 0) {
@@ -609,7 +601,6 @@ export class VehicleFormComponent implements OnInit {
       });
   }
 
-  // ==================== SİLİNECEK RESİMLERİ SİL ====================
   private handlePostUpdate(vehicleId: string): void {
     const toDelete = this.imagesToDelete();
     if (toDelete.length > 0) {
@@ -635,21 +626,13 @@ export class VehicleFormComponent implements OnInit {
     });
   }
 
-  // ==================== SUCCESS ====================
   private onSuccess(message: string): void {
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Başarılı',
-      detail: message
-    });
+    this.messageService.add({ severity: 'success', summary: 'Başarılı', detail: message });
     this.router.navigate(['/admin/vehicles']);
   }
 
-  // ==================== HELPERS ====================
   private markAllFieldsAsTouched(): void {
-    Object.keys(this.vehicleForm.controls).forEach(key => {
-      this.vehicleForm.get(key)?.markAsTouched();
-    });
+    Object.values(this.vehicleForm.controls).forEach(control => control.markAsTouched());
   }
 
   isFieldInvalid(fieldName: string): boolean {
@@ -669,10 +652,11 @@ export class VehicleFormComponent implements OnInit {
     if (control.hasError('minlength') && fieldName === 'vinNumber') return 'Şasi numarası 17 karakter olmalıdır.';
     if (control.hasError('maxlength') && fieldName === 'vinNumber') return 'Şasi numarası 17 karakter olmalıdır.';
     if (control.hasError('min')) {
-      if (fieldName === 'dailyPrice') return 'Fiyat 0\'dan büyük olmalıdır.';
-      if (fieldName === 'engineVolume') return 'Motor hacmi 0\'dan büyük olmalıdır.';
-      if (fieldName === 'enginePower') return 'Motor gücü 0\'dan büyük olmalıdır.';
-      if (fieldName === 'fuelConsumption') return 'Yakıt tüketimi 0\'dan büyük olmalıdır.';
+      if (fieldName === 'kilometer') return 'Kilometre 0 veya daha büyük olmalıdır.';
+      if (fieldName === 'dailyPrice') return "Fiyat 0'dan büyük olmalıdır.";
+      if (fieldName === 'engineVolume') return "Motor hacmi 0'dan büyük olmalıdır.";
+      if (fieldName === 'enginePower') return "Motor gücü 0'dan büyük olmalıdır.";
+      if (fieldName === 'fuelConsumption') return "Yakıt tüketimi 0'dan büyük olmalıdır.";
     }
     if (control.hasError('max') && (fieldName === 'weeklyDiscountRate' || fieldName === 'monthlyDiscountRate')) {
       return 'İndirim oranı 0-100 arasında olmalıdır.';
@@ -686,12 +670,22 @@ export class VehicleFormComponent implements OnInit {
 
     const baseUrl = environment.apiUrl.replace(/\/api\/?$/, '');
     const path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`;
-
     return `${baseUrl}${path}`;
   }
 
   getFileUrl(file: File): string {
-    return URL.createObjectURL(file);
+    return this.createTrackedBlobUrl(file);
+  }
+
+  private createTrackedBlobUrl(file: File): string {
+    const url = URL.createObjectURL(file);
+    this.activeBlobUrls.add(url);
+    return url;
+  }
+
+  private revokeAllBlobUrls(): void {
+    this.activeBlobUrls.forEach(url => URL.revokeObjectURL(url));
+    this.activeBlobUrls.clear();
   }
 
   goBack(): void {

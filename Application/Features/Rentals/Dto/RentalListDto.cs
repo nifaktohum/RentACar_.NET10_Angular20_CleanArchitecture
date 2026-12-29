@@ -10,9 +10,12 @@ public sealed record RentalListDto(
     int TotalDays,
     string Status,
     decimal TotalPrice,
+decimal BillablePrice,
     bool FullPaymentPaid,
     Guid? ProtectionPackageId,
     string? ProtectionPackageName,
     decimal ProtectionTotalPrice,
+    bool HasPickupInspection,
+    bool HasReturnInspection,
     DateTimeOffset CreatedAt
 );

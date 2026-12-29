@@ -142,6 +142,7 @@ public sealed class GetAllVehicleTypesSpecification : BaseSpecification<VehicleT
   }
 }
 
+
 // MARKAYA GÖRE MÜSAİT ARAÇLAR
 public sealed class AvailableVehiclesByBrandSpecification : BaseSpecification<Vehicle>
 {
@@ -166,6 +167,7 @@ public sealed class AvailableVehiclesByBrandSpecification : BaseSpecification<Ve
     return baseFilter;
   }
 }
+
 
 // FİYAT ARALIĞINA GÖRE MÜSAİT ARAÇLAR
 public sealed class AvailableVehiclesByPriceRangeSpecification : BaseSpecification<Vehicle>

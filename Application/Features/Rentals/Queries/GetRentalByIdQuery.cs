@@ -111,6 +111,7 @@ public sealed class GetRentalByIdQueryHandler(
             EstimatedCost: d.EstimatedCost
         )).ToList(),
         Photos: inspection.Photos.Select(p => new RentalPhotoDto(
+            Id: p.Id,
             Category: p.Category,
             PhotoUrl: p.PhotoUrl,
             Caption: p.Caption,

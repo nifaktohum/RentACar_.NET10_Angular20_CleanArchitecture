@@ -13,6 +13,8 @@ using GenericRepository;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using TS.Result;
+using Application.Features.Reservations.Dto;
+using Domain.Entities.Reservations.Form;
 
 namespace Application.Features.Reservations.Commands;
 
@@ -229,12 +231,18 @@ public sealed class UpdateReservationStatusCommandHandler(
         DepositPaid: reservation.DepositPaid,
         DepositPaidAt: reservation.DepositPaidAt,
         PaymentId: reservation.PaymentId,
-        Status: reservation.Status.ToString(),
-        PaymentDeadline: reservation.PaymentDeadline,
         DepositLockDeadline: reservation.DepositLockDeadline,
         FullPaymentPaid: reservation.FullPaymentPaid,
         FullPaymentPaidAt: reservation.FullPaymentPaidAt,
         FullPaymentId: reservation.FullPaymentId,
+
+        // iade yöntemi 
+        IsDepositRefunded: reservation.IsDepositRefunded,
+        RefundedAmount: reservation.RefundedAmount,
+        ForfeitedAmount: reservation.ForfeitedAmount,
+
+        Status: reservation.Status.ToString(),
+        PaymentDeadline: reservation.PaymentDeadline,
         ConfirmedAt: reservation.ConfirmedAt,
         CompletedAt: reservation.CompletedAt,
         CancelledAt: reservation.CancelledAt,
@@ -258,10 +266,9 @@ public sealed class UpdateReservationStatusCommandHandler(
         ExtrasTotalPrice: reservation.ExtrasTotalPrice,
         Notes: reservation.Notes,
         AdminNotes: reservation.AdminNotes,
-        CreatedAt: reservation.CreatedAt,
-        IsDepositRefunded: reservation.IsDepositRefunded,
-        RefundedAmount: reservation.RefundedAmount,
-        ForfeitedAmount: reservation.ForfeitedAmount
+        PickupInspection: MapInspection(reservation.PickupInspection),
+        ReturnInspection: MapInspection(reservation.ReturnInspection),
+        CreatedAt: reservation.CreatedAt
     );
 
     return Task.FromResult(Result<ReservationDetailDto>.Succeed(dto));
@@ -272,5 +279,37 @@ public sealed class UpdateReservationStatusCommandHandler(
     return customer.Type == CustomerType.Individual
         ? $"{customer.FirstName} {customer.LastName}"
         : customer.CompanyName ?? "Kurumsal Müşteri";
+  }
+
+  private static InspectionDto? MapInspection(VehicleInspection? inspection)
+  {
+    if (inspection is null) return null;
+
+    return new InspectionDto(
+        Id: inspection.Id,
+        Type: inspection.Type.ToString(),
+        Kilometer: inspection.Kilometer,
+        FuelLevel: inspection.FuelLevel,
+        Notes: inspection.Notes,
+        CustomerSignatureBase64: inspection.CustomerSignatureBase64,
+        VideoUrl: inspection.VideoUrl,
+        Damages: inspection.Damages?
+            .Select(d => new DamageDto(
+                d.Location,
+                d.Severity,
+                d.Description,
+                d.PhotoUrl,
+                d.IsPreExisting,
+                d.EstimatedCost))
+            .ToList(),
+        Photos: inspection.Photos?
+            .Select(p => new InspectionPhotoDto(
+                Id: p.Id,
+                p.Category,
+                p.PhotoUrl,
+                p.Caption,
+                p.SortOrder))
+            .ToList()
+    );
   }
 }

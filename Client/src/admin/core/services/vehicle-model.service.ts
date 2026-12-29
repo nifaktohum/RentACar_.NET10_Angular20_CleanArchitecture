@@ -53,6 +53,11 @@ export class VehicleModelService {
       if (params.maxStock !== null && params.maxStock !== undefined) {
         httpParams = httpParams.set('maxStock', params.maxStock.toString());
       }
+
+      // ✅ YENİ: Aktiflik filtresi
+      if (params.isActive !== null && params.isActive !== undefined) {
+        httpParams = httpParams.set('isActive', params.isActive.toString());
+      }
     }
 
     return this.http.get<Result<PagedResult<VehicleModel>>>(`${this.baseUrl}/get-all`, {

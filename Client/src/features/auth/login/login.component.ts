@@ -11,13 +11,15 @@ import { MessageService } from 'primeng/api';
 import { LoginResponse } from '../../../core/models/login.response';
 import { Result } from '../../../core/models/result.model';
 
+/// --------- ÇİFT TOAST KORUMASI İÇİN HELPER -----------
+import { showErrorIfNoBackendMessage } from '../../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-login',
   imports: [
     AuthPasswordResetComponent,
     FormsModule,
-    //Directive
+    // Directive
     TogglePasswordDirective,
     EmailValidationDirective,
     MatProgressSpinnerModule,
@@ -27,35 +29,34 @@ import { Result } from '../../../core/models/result.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginComponent implements OnInit {
-  private authService = inject(AuthService)
-  private router = inject(Router)
-  private route = inject(ActivatedRoute)
+  /// --------- SERVİSLER -----------
+  private authService = inject(AuthService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private messageServiceToast = inject(MessageService);
-  //=======================================>
 
+  /// --------- FORM / STATE -----------
   loginEmail: string = '';
   isRememberMeChecked: boolean = false;
   activeResetMethod = signal<'email' | 'sms' | null>(null);
   loading = signal<boolean>(false);
-  // // Şifrenin görünürlük durumunu tutan boolean bayrağımız (Varsayılan olarak gizli)
-
   returnUrl: string = '/';
 
-
+  /// --------- YAŞAM DÖNGÜSÜ -----------
   ngOnInit(): void {
-    // // 1. MANTIKSAL BAŞLANGIÇ: Sayfa yüklenirken localStorage'a bakıyoruz
+    // 1. Beni hatırla → localStorage'da kayıtlı e-posta varsa doldur
     const savedEmail = localStorage.getItem('rememberedEmail');
     if (savedEmail) {
-      // // Eğer önceden kaydedilmiş e-posta varsa input'a doldur ve checkbox'ı işaretle
       this.loginEmail = savedEmail;
       this.isRememberMeChecked = true;
     }
 
-    // // Eğer url'de bir yönlendirme adresi varsa onu 'returnUrl' değişkenine atıyoruz, yoksa varsayılan '/' (ana sayfa) kalıyor.
+    // 2. returnUrl → query param'dan al, yoksa dashboard
     const url = this.route.snapshot.queryParams['returnUrl'] || '/admin/dashboard';
     if (url) this.returnUrl = url;
   }
 
+  /// --------- GİRİŞ İŞLEMİ -----------
   login(form: NgForm) {
     // 1. Tüm alanları touched yap → validation hataları anında görünsün
     form.control.markAllAsTouched();
@@ -77,7 +78,7 @@ export class LoginComponent implements OnInit {
     // 3. Spinner'ı ateşle
     this.loading.set(true);
 
-    // 4. Backend'in beklediği LoginCommand paketi
+    // 4. Login paketi
     const credentials = {
       email: form.value.email,
       password: form.value.password,
@@ -95,7 +96,7 @@ export class LoginComponent implements OnInit {
               detail: `Hoş geldiniz - ${res.data.fullName}!`
             });
 
-            // Open-redirect koruması: sadece uygulama içi path'lere yönlendir
+            // Open-redirect koruması
             const target =
               this.returnUrl?.startsWith('/') && !this.returnUrl.startsWith('//')
                 ? this.returnUrl
@@ -105,7 +106,7 @@ export class LoginComponent implements OnInit {
             return;
           }
 
-          // errorMessages: string[] | null → güvenli birleştirme
+          // İş mantığı hatası (backend Result<T>.Failure → HTTP 200 içinde)
           const detail =
             res.errorMessages?.length
               ? res.errorMessages.join('\n')
@@ -118,35 +119,24 @@ export class LoginComponent implements OnInit {
           });
         },
         error: (err) => {
-          // Result<T> şeması → alternatif şemalar → fallback
-          const errorMessage =
-            err?.error?.errorMessages?.[0] ??
-            err?.error?.error?.[0] ??
-            err?.error?.message ??
-            'Sunucu hatası, lütfen tekrar deneyin.';
-
-          this.messageServiceToast.add({
-            severity: 'error',
-            summary: 'Hata',
-            detail: errorMessage
-          });
+          // ✅ Backend mesajı varsa interceptor göstermiştir → tekrar gösterme.
+          // Backend mesajı yoksa fallback göster.
+          showErrorIfNoBackendMessage(this.messageServiceToast, err);
         }
       });
   }
 
+  /// --------- ŞİFRE SIFIRLAMA MODALLARI -----------
   closeResetModal(): void {
-    this.activeResetMethod.set(null); // Alt komponent onClose sinyali verince modalı kapatır
+    this.activeResetMethod.set(null);
   }
 
-
-
-  // // Modalları tetikleyen yeni temiz metotlarımız
   openEmailResetModal(): void {
     this.closeResetModal();
     this.activeResetMethod.set('email');
   }
 
-  openSmsResetModal() {
+  openSmsResetModal(): void {
     this.closeResetModal();
     this.activeResetMethod.set('sms');
   }

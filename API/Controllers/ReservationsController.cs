@@ -93,7 +93,7 @@ public sealed class ReservationsController : BaseApiController
 
   // GET: Rezervasyon listesi (filtreleme + sayfalama)
   [HttpGet("get-all")]
-  public async Task<IActionResult> GetList([FromQuery] GetReservationListQuery query, CancellationToken token)
+  public async Task<IActionResult> GetList([FromQuery] GetAllReservationQuery query, CancellationToken token)
   {
     var result = await Mediator.Send(query, token);
     return result.IsSuccessful ? Ok(result) : BadRequest(result);

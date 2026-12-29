@@ -1,10 +1,11 @@
- @if (headerInfo()) {
+@if (headerInfo()) {
 <div class="inspection-page">
   <!-- HEADER -->
   <div class="page-header">
     <div class="header-left">
-      <p-button icon="ri-arrow-left-line" [text]="true" severity="secondary" (onClick)="goBack()"></p-button>
-      <h2>{{ title }}</h2>
+      <p-button icon="ri-arrow-left-line" [text]="true" severity="secondary" [disabled]="isLoading()"
+        (onClick)="goBack()"></p-button>
+      <h2>{{ title() }}</h2>
     </div>
     <div class="header-right">
       <span class="doc-no">
@@ -30,17 +31,110 @@
       <!-- KM & YAKIT -->
       <p-card header="Araç Durumu">
         <div class="form-row">
+          <!-- Kilometre Alanı -->
           <div class="field">
             <label>Kilometre <span class="required">*</span></label>
-            <p-inputNumber [(ngModel)]="kilometer" [min]="0" [showButtons]="false" placeholder="Örn: 45200"
-              class="w-full"></p-inputNumber>
+
+            @if (mode() === 'pickup') {
+            <p-inputNumber name="kilometer" [ngModel]="kilometer()" [readonly]="true" class="w-full">
+            </p-inputNumber>
+            <small class="hint-text">
+              <i class="ri-information-line"></i> Aracın mevcut kilometresi (değiştirilemez)
+            </small>
+            }
+
+            @if (mode() === 'return') {
+            <p-inputNumber name="kilometer" [ngModel]="kilometer()"
+              (ngModelChange)="kilometer.set($event); saveDraftDebounced()" class="w-full"
+              [readonly]="hasExistingInspection()" [class.ng-invalid]="isKilometerInvalid()">
+            </p-inputNumber>
+
+            @if (isKilometerInvalid()) {
+            <small class="error-text">
+              <i class="ri-error-warning-line"></i>
+              Kilometre, teslim alınan kilometreden ({{ referenceKilometer() }}) küçük olamaz!
+            </small>
+            }
+            }
           </div>
+
+          <!-- Yakıt Alanı -->
           <div class="field">
             <label>Yakıt Seviyesi (%)</label>
-            <p-inputNumber [(ngModel)]="fuelLevel" [min]="0" [max]="100" [showButtons]="true"
-              class="w-full"></p-inputNumber>
+            <p-inputNumber name="fuelLevel" [ngModel]="fuelLevel()"
+              (ngModelChange)="fuelLevel.set($event); saveDraftDebounced()" [min]="0" [max]="100" [showButtons]="true"
+              [readonly]="hasExistingInspection()" class="w-full">
+            </p-inputNumber>
           </div>
         </div>
+      </p-card>
+
+      <!-- EXTRALAR -->
+      <p-card header="Ekstralar ({{ rentalExtras().length }})">
+        @if (rentalExtras().length > 0) {
+        <div class="extras-list">
+          @for (extra of rentalExtras(); track (extra.extraId ?? $index)) {
+          <div class="extra-item">
+            <div class="extra-info">
+              <strong>{{ extra.productName }}</strong>
+              <small>
+                {{ extra.unitPrice | currency:'TRY':'₺' }} × {{ extra.quantity }}
+                @if (extra.priceType === 'Daily') { / gün }
+              </small>
+            </div>
+            <div class="extra-price">
+              {{ extra.totalPrice | currency:'TRY':'₺' }}
+            </div>
+            <p-button icon="ri-delete-bin-line" severity="danger" [text]="true" size="small"
+              [disabled]="hasExistingInspection()" (onClick)="removeExtra(extra)"></p-button>
+          </div>
+          }
+        </div>
+        }
+
+        <p-divider></p-divider>
+
+        <div class="add-extra-form">
+          <p-select name="newExtraId" [options]="availableExtras()" [(ngModel)]="newExtraId" optionLabel="name"
+            optionValue="id" placeholder="Extra Seç" styleClass="extra-p-select" [disabled]="hasExistingInspection()">
+
+            <ng-template #item let-extra>
+              <div class="extra-option-row">
+                <span class="extra-name">{{ extra.name }}</span>
+                <span class="extra-price">
+                  {{ extra.price | currency:'TRY':'₺' }}
+                  <small>{{ extra.priceType === 'Daily' ? '/ gün' : '/ kiralama' }}</small>
+                </span>
+              </div>
+            </ng-template>
+          </p-select>
+          <p-inputNumber name="newExtraQuantity" [(ngModel)]="newExtraQuantity" [min]="1" [showButtons]="true"
+            [disabled]="hasExistingInspection()" class="qty-input"></p-inputNumber>
+          <p-button label="Ekle" icon="ri-add-line" severity="primary" [disabled]="hasExistingInspection()"
+            (onClick)="addExtra()"></p-button>
+        </div>
+
+        @if (priceDifference() !== 0) {
+        <p-divider></p-divider>
+        <div class="price-diff">
+          <div class="diff-row">
+            <span>Orijinal Extralar:</span>
+            <span>{{ originalExtrasTotal() | currency:'TRY':'₺' }}</span>
+          </div>
+          <div class="diff-row">
+            <span>Güncel Extralar:</span>
+            <span>{{ currentExtrasTotal() | currency:'TRY':'₺' }}</span>
+          </div>
+          <div class="diff-row highlight" [class.positive]="priceDifference() > 0"
+            [class.negative]="priceDifference() < 0">
+            <span>Fiyat Farkı:</span>
+            <span>
+              {{ priceDifference() > 0 ? '+' : '' }}
+              {{ priceDifference() | currency:'TRY':'₺' }}
+            </span>
+          </div>
+        </div>
+        }
       </p-card>
 
       <!-- HASAR TESPİTİ -->
@@ -48,61 +142,88 @@
         <div class="damage-section">
           <div class="damage-list">
             <h4>Tespit Edilen Hasarlar ({{ damages.length }})</h4>
+
             @if (damages.length === 0) {
             <p class="empty-message">Hasar tespit edilmedi.</p>
             }
+
             @for (d of damages; track $index) {
             <div class="damage-item">
               <div class="damage-info">
-                <span class="severity-tag" [class]="'severity-' + d.severity.toLowerCase()">{{ d.severity }}</span>
+                <span class="severity-tag" [class]="'severity-' + d.severity.toLowerCase()">
+                  {{ getSeverityLabel(d.severity) }}
+                </span>
                 <strong>{{ d.location }}</strong>
                 @if (d.description) { <small>- {{ d.description }}</small> }
+
+                @if (d.estimatedCost != null) {
+                <span class="damage-cost">{{ d.estimatedCost | currency:'TRY':'₺':'1.0-2' }}</span>
+                }
               </div>
+
               <p-button icon="ri-delete-bin-line" severity="danger" [text]="true" size="small"
-                (onClick)="removeDamage($index)"></p-button>
+                [disabled]="hasExistingInspection()" (onClick)="removeDamage($index)"></p-button>
             </div>
             }
           </div>
           <p-divider></p-divider>
-          <div class="add-damage-form">
+          <div class="add-damage-form" [class.readonly-hidden]="hasExistingInspection()">
+            @if (!hasExistingInspection()) {
             <h4>Yeni Hasar Ekle</h4>
+
+            <!-- 1. satır: konum + şiddet -->
             <div class="form-row">
-              <p-inputText [(ngModel)]="newDamage.location" placeholder="Konum (Örn: Sol Ön Kapı)"
-                class="w-full"></p-inputText>
-              <select [(ngModel)]="newDamage.severity" class="severity-select">
+              <input pInputText type="text" name="damageLocation" [(ngModel)]="newDamage.location"
+                placeholder="Konum (Örn: Sol Ön Kapı)" class="w-full" />
+              <select name="damageSeverity" [(ngModel)]="newDamage.severity" class="severity-select">
                 <option value="Minor">Küçük Çizik</option>
                 <option value="Major">Büyük Hasar</option>
                 <option value="Critical">Kritik Hasar</option>
               </select>
             </div>
+
+            <!-- 2. satır: açıklama + tahmini tutar + ekle -->
             <div class="form-row">
-              <p-inputText [(ngModel)]="newDamage.description" placeholder="Açıklama (opsiyonel)"
-                class="w-full"></p-inputText>
+              <input pInputText type="text" name="damageDescription" [(ngModel)]="newDamage.description"
+                placeholder="Açıklama (opsiyonel)" class="w-full" />
+
+              <p-inputNumber name="damageEstimatedCost" [ngModel]="newDamage.estimatedCost"
+                (ngModelChange)="newDamage.estimatedCost = $event" [min]="0" [max]="9999999" [showButtons]="false"
+                mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" placeholder="Tahmini Tutar (₺)"
+                class="cost-input">
+              </p-inputNumber>
+
               <p-button label="Ekle" icon="ri-add-line" severity="primary" (onClick)="addDamage()"></p-button>
             </div>
+            }
           </div>
         </div>
       </p-card>
 
       <!-- FOTOĞRAFLAR -->
-      <p-card header="Fotoğraflar ({{ photos.length }})">
+      <p-card header="Fotoğraflar & Medya ({{ photos.length }})">
         @if (photos.length > 0) {
         <div class="photo-grid">
-          @for (p of photos; track $index) {
+          @for (p of photos; track (p.id || $index)) {
           <div class="photo-card">
-            <img [src]="p.photoUrl" alt="Fotoğraf" />
+            @if (isVideoFile(p.photoUrl)) {
+            <video [src]="getImageUrl(p.photoUrl)" controls preload="metadata"></video>
+            } @else {
+            <img [src]="getImageUrl(p.photoUrl)" alt="Fotoğraf" />
+            }
             <div class="photo-info">
               <span>{{ p.category }}</span>
               <p-button icon="ri-delete-bin-line" severity="danger" [text]="true" size="small"
-                (onClick)="removePhoto($index)"></p-button>
+                [disabled]="hasExistingInspection()" (onClick)="removePhoto(p)"></p-button>
             </div>
           </div>
           }
         </div>
         }
         <p-divider></p-divider>
+        @if (!hasExistingInspection()) {
         <div class="add-photo-form">
-          <select [(ngModel)]="newPhoto.category" class="category-select">
+          <select name="photoCategory" [(ngModel)]="newPhoto.category" class="category-select">
             <option value="Front">Ön</option>
             <option value="Back">Arka</option>
             <option value="Left">Sol</option>
@@ -111,9 +232,19 @@
             <option value="Km">Kilometre</option>
             <option value="Fuel">Yakıt</option>
           </select>
-          <p-inputText [(ngModel)]="newPhoto.photoUrl" placeholder="Fotoğraf URL" class="w-full"></p-inputText>
-          <p-button label="Ekle" icon="ri-add-line" severity="primary" (onClick)="addPhoto()"></p-button>
+
+          <p-fileUpload #fileUpload mode="basic" chooseLabel="Dosya Seç" accept="image/*,video/*"
+            [maxFileSize]="50000000" [auto]="true" [customUpload]="true" (uploadHandler)="onCustomPhotoUpload($event)"
+            [disabled]="isUploading()">
+          </p-fileUpload>
+
+          @if (isUploading()) {
+          <small class="uploading-text">
+            <i class="ri-loader-4-line spin"></i> Yükleniyor...
+          </small>
+          }
         </div>
+        }
       </p-card>
 
     </div>
@@ -121,33 +252,76 @@
     <!-- SAĞ KOLON -->
     <div class="right-col">
 
+      <p-card header="Fiyat Özeti">
+        <div class="price-summary">
+          <div class="summary-row">
+            <span>Araç:</span>
+            <span>{{ originalVehicleTotal() | currency:'TRY':'₺' }}</span>
+          </div>
+          <div class="summary-row">
+            <span>Koruma Paketi:</span>
+            <span>{{ originalProtectionTotal() | currency:'TRY':'₺' }}</span>
+          </div>
+          <div class="summary-row">
+            <span>Extralar:</span>
+            <span>{{ currentExtrasTotal() | currency:'TRY':'₺' }}</span>
+          </div>
+          <p-divider></p-divider>
+          <div class="summary-row total">
+            <span>TOPLAM:</span>
+            <span>{{ currentTotalPrice() | currency:'TRY':'₺' }}</span>
+          </div>
+          @if (priceDifference() !== 0) {
+          <div class="summary-row diff" [class.positive]="priceDifference() > 0"
+            [class.negative]="priceDifference() < 0">
+            <span>Fiyat Farkı:</span>
+            <span>
+              {{ priceDifference() > 0 ? '+' : '' }}
+              {{ priceDifference() | currency:'TRY':'₺' }}
+            </span>
+          </div>
+          }
+        </div>
+      </p-card>
+
       <!-- NOTLAR -->
       <p-card header="Notlar">
-        <textarea [(ngModel)]="notes" rows="4" placeholder="Araç durumu, eksik malzemeler, özel durumlar..."
+        <textarea name="notes" [ngModel]="notes()" (ngModelChange)="notes.set($event); saveDraftDebounced()" rows="4"
+          [readonly]="hasExistingInspection()" placeholder="Araç durumu, eksik malzemeler, özel durumlar..."
           class="w-full"></textarea>
       </p-card>
 
       <!-- İMZA -->
       <p-card header="İmza & Onay">
-        <div class="signature-placeholder">
-          <i class="ri-pencil-line"></i>
-          <span>Müşteri imza alanı (Canvas eklenecek)</span>
-        </div>
+        <app-signature-pad [initialValue]="signatureData" [readonly]="hasExistingInspection()"
+          (signatureChange)="onSignatureChange($event)">
+        </app-signature-pad>
+
         <div class="approval-checkbox">
-          <input type="checkbox" id="customerApproval" [(ngModel)]="customerApproval" />
+          <input type="checkbox" id="customerApproval" name="customerApproval" [ngModel]="customerApproval()"
+            (ngModelChange)="customerApproval.set($event); saveDraftDebounced()" [disabled]="hasExistingInspection()" />
           <label for="customerApproval">
-            Müşteri olarak, aracı yukarıda belirtilen durumda teslim aldığımı ve tüm malzemelerin kontrolünü yaptığımı
-            onaylıyorum.
+            Müşteri olarak, aracı yukarıda belirtilen durumda
+            {{ mode() === 'pickup' ? 'teslim aldığımı' : 'iade ettiğimi' }}
+            ve tüm malzemelerin kontrolünü yaptığımı onaylıyorum.
           </label>
         </div>
       </p-card>
 
+
       <!-- BUTONLAR -->
       <div class="action-buttons">
-        <p-button label="İptal" icon="ri-close-line" severity="secondary" (onClick)="goBack()"
+        <p-button label="İptal" icon="ri-close-line" severity="secondary" [disabled]="isLoading()"
+          (onClick)="goBack(true)" styleClass="w-full"></p-button>
+
+        @if (hasExistingInspection()) {
+        <p-button label="Zaten Kaydedilmiş" icon="ri-check-double-line" severity="secondary" [disabled]="true"
           styleClass="w-full"></p-button>
+        } @else {
         <p-button [label]="mode() === 'pickup' ? 'Teslimi Tamamla' : 'İadeyi Tamamla'" icon="ri-check-line"
-          severity="success" [loading]="isLoading()" (onClick)="onSubmit()" styleClass="w-full"></p-button>
+          severity="success" [loading]="isLoading()" [disabled]="!customerApproval() || isLoading()"
+          (onClick)="onSubmit()" styleClass="w-full"></p-button>
+        }
       </div>
 
     </div>

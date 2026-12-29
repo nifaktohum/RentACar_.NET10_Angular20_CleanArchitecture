@@ -1,0 +1,31 @@
+<div class="signature-pad-wrapper" [class.readonly]="readonly()">
+  <div class="signature-canvas-container">
+    <canvas #canvas class="signature-canvas" [style.height.px]="height()" [class.locked]="readonly()"
+      aria-label="İmza alanı" (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp($event)" (pointercancel)="onPointerCancel($event)"
+      (pointerleave)="isDrawing && onPointerUp($event)">
+    </canvas>
+
+    @if (!hasSignature() && !readonly()) {
+    <div class="signature-hint">
+      <i class="ri-pencil-line"></i>
+      <span>Parmağınızla veya fareyle imzalayın</span>
+    </div>
+    }
+
+    @if (!hasSignature() && readonly()) {
+    <div class="signature-hint readonly-hint">
+      <i class="ri-information-line"></i>
+      <span>İmza kaydedilmemiş</span>
+    </div>
+    }
+  </div>
+
+  @if (!readonly()) {
+  <div class="signature-actions">
+    <p-button label="Temizle" icon="ri-delete-bin-line" severity="secondary" size="small" [text]="true"
+      [disabled]="!hasSignature()" (onClick)="clear()">
+    </p-button>
+  </div>
+  }
+</div>

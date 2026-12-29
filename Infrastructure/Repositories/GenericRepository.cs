@@ -57,4 +57,14 @@ public sealed class GenericRepository<T>(AppDbContext _context) : IGenericReposi
   {
     return SpecificationEvaluator<T>.GetQuery<T, TResult>(_context.Set<T>().AsQueryable(), _spec);
   }
+
+  public void Delete(T entity)
+  {
+    _context.Set<T>().Remove(entity);
+  }
+
+  public async Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+  {
+    return await _context.Set<T>().FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+  }
 }

@@ -5,13 +5,13 @@ import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { CreateExtraRequest } from '../../../core/models/extra/createExtraRequest';
 import { ExtraCategoryOptions, ExtraCategoryValues, ExtraPriceTypeOptions, PriceTypeValues } from '../../../core/models/extra/enum/extra-enums.model';
-import { Extra } from '../../../core/models/extra/extra';
-import { UpdateExtraRequest } from '../../../core/models/extra/updateExtraRequest';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { UpdateExtraRequestModel } from '../../../core/models/extra/updateExtraRequest.model';
+import { ExtraModel } from '../../../core/models/extra/extra.model';
 
 @Component({
   selector: 'app-extra-dialog',
@@ -119,7 +119,7 @@ export class ExtraDialogComponent {
     });
   }
 
-  populateForm(extra: Extra): void {
+  populateForm(extra: ExtraModel): void {
     // Enum string'leri number'a çevir
     const priceTypeMap: Record<string, number> = {
       'Daily': PriceTypeValues.Daily,
@@ -238,7 +238,7 @@ export class ExtraDialogComponent {
     const id = this.editId();
     if (!id) return;
 
-    const request: UpdateExtraRequest = {
+    const request: UpdateExtraRequestModel = {
       id: id,
       name: this.formData.name,
       description: this.formData.description,

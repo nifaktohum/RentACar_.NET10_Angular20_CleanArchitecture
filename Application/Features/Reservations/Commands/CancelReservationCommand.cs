@@ -47,11 +47,13 @@ public sealed class CancelReservationCommandHandler(
       var spec = new ReservationByIdSpecification(_req.ReservationId);
       var reservation = await _reservationRepo.GetFirstAsync(spec, _token);
 
-      if (reservation == null) return Result<bool>.Failure("Rezervasyon bulunamadı!");
+      if (reservation == null)
+        return Result<bool>.Failure(404, "Rezervasyon bulunamadı!");
 
       // 2. User ID
       var userId = _userRepo.GetCurrentUserId();
-      if (userId == Guid.Empty) userId = Guid.Parse(_config["SeedData:AdminUserId"]!);
+      if (userId == Guid.Empty)
+        userId = Guid.Parse(_config["SeedData:AdminUserId"]!);
 
       // 3. İptal öncesi durum
       var oldStatus = reservation.Status;
@@ -63,7 +65,7 @@ public sealed class CancelReservationCommandHandler(
       // 4. Domain metodu (İçeride iade hesabı da yapılıyor)
       reservation.Cancel(_req.Reason, userId);
 
-      // 5. 🚨 İADE BİLGİLERİNİ LOGLA
+      // 5. İade bilgilerini logla
       if (reservation.DepositPaid)
       {
         _logger.LogInformation(
@@ -92,7 +94,7 @@ public sealed class CancelReservationCommandHandler(
         }
       }
 
-      // 7. Kaydet (Tek Transaction)
+      // 7. Kaydet
       _reservationRepo.Update(reservation);
       await _unit.SaveChangesAsync(_token);
 
@@ -103,13 +105,12 @@ public sealed class CancelReservationCommandHandler(
     catch (DomainValidationException _ex)
     {
       _logger.LogWarning(_ex, "⚠️ Domain validasyon hatası. Id: {Id}", _req.ReservationId);
-      return Result<bool>.Failure(_ex.Message);
+      return Result<bool>.Failure(400, _ex.Message);
     }
     catch (Exception _ex)
     {
       _logger.LogError(_ex, "❌ Rezervasyon iptali hatası. Id: {Id}", _req.ReservationId);
-      return Result<bool>.Failure($"Beklenmeyen hata: {_ex.Message}");
+      return Result<bool>.Failure(500, $"Beklenmeyen hata: {_ex.Message}");
     }
   }
 }
-

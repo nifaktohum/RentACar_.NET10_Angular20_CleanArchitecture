@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { finalize } from 'rxjs/operators';
 import { RentalService } from '../../../core/services/rental.service';
 import { VehicleImageService } from '../../../core/services/vehicle-image.service';
 import { CustomConfirmDialogService } from '../../../shared/services/custom-confirm-dialog.service';
-import { RentalDetail } from '../../../core/models/rental/rental-detail.model';
+import { RentalDetailModel } from '../../../core/models/rental/rental-detail.model';
 import { ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -16,6 +17,7 @@ import { TagModule } from 'primeng/tag';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
 import { TextareaModule } from 'primeng/textarea';
+import { InspectionSummaryCardComponent } from '../../../shared/components/inspection-summary-card/inspection-summary-card.component';
 
 @Component({
   selector: 'app-rental-detail',
@@ -32,8 +34,8 @@ import { TextareaModule } from 'primeng/textarea';
     TagModule,
     InputTextModule,
     TooltipModule,
-    TextareaModule
-
+    TextareaModule,
+    InspectionSummaryCardComponent
   ],
   templateUrl: './rental-detail.component.html',
   styleUrl: './rental-detail.component.scss',
@@ -46,26 +48,22 @@ export class RentalDetailComponent implements OnInit {
   private rentalService = inject(RentalService);
   public vehicleImageService = inject(VehicleImageService);
   private messageService = inject(MessageService);
-  private confirmDialog = inject(CustomConfirmDialogService);
 
-  // Signals
-  readonly rental = signal<RentalDetail | null>(null);
+  readonly rental = signal<RentalDetailModel | null>(null);
   readonly isLoading = signal<boolean>(false);
-  readonly vehicleImageUrl = signal<string>('images/no-image.jpg');
+  // ✅ FIX #14: assets/ path
+  readonly vehicleImageUrl = signal<string>('assets/no-image.jpg');
 
-
-  // Dialog State
   readonly displayActionDialog = signal<boolean>(false);
-  readonly pendingAction = signal<'complete' | 'cancel' | null>(null);
+  // ✅ FIX #1: sadece 'cancel' kullanılıyor
+  readonly pendingAction = signal<'cancel' | null>(null);
   readonly isSubmitting = signal<boolean>(false);
 
-  // Form Inputs
   readonly cancelReasonInput = signal<string>('');
-  returnKilometerInput: number | null = null;
-  actualDateInput:string = ''; // İade için tarih/saat
+
+  // ✅ FIX #6: dead code kaldırıldı (returnKilometerInput, actualDateInput)
 
   ngOnInit(): void {
-    
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.loadRental(id);
@@ -76,18 +74,28 @@ export class RentalDetailComponent implements OnInit {
 
   loadRental(id: string): void {
     this.isLoading.set(true);
-    this.rentalService.getById(id).subscribe({
+    // ✅ FIX #3: finalize ile isLoading her durumda false
+    this.rentalService.getById(id).pipe(
+      finalize(() => this.isLoading.set(false))
+    ).subscribe({
       next: (res) => {
         if (res.isSuccessful && res.data) {
           this.rental.set(res.data);
           this.loadVehicleImage(res.data.vehicleId);
+        } else {
+          // ✅ FIX #16: data null ise kullanıcıya bilgi ver
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Hata',
+            detail: res.errorMessages?.[0] || 'Kiralama bilgileri alınamadı.'
+          });
+          this.router.navigate(['/admin/rentals']);
         }
       },
       error: () => {
         this.messageService.add({ severity: 'error', summary: 'Hata', detail: 'Kiralama yüklenemedi.' });
         this.router.navigate(['/admin/rentals']);
-      },
-      complete: () => this.isLoading.set(false)
+      }
     });
   }
 
@@ -102,32 +110,81 @@ export class RentalDetailComponent implements OnInit {
           }
         }
       },
-      error: (err) => {
-        console.error('Araç resmi yüklenemedi:', err);
+      error: () => {
+        // ✅ FIX #15: console.error kaldırıldı, sessizce geç
       }
     });
   }
 
-  // ==================== DIALOG AÇMA ====================
+  // ==================== COMPUTED ====================
+  // ✅ FIX #13: dead code kaldırıldı (hasPickupInspection, hasReturnInspection)
+
+  readonly currentFlowState = computed<'pending-pickup' | 'active' | 'overdue' | 'completed' | 'cancelled'>(() => {
+    const rent = this.rental();
+    if (!rent) return 'pending-pickup';
+
+    switch (rent.status) {
+      case 'Cancelled': return 'cancelled';
+      case 'Completed': return 'completed';
+      case 'Overdue': return 'overdue';
+      case 'Active': return 'active';
+      case 'Pending': return 'pending-pickup';
+      default: return 'pending-pickup';
+    }
+  });
+
+  // ✅ FIX #5: getter yerine computed
+  readonly displayStatusLabel = computed(() => {
+    switch (this.currentFlowState()) {
+      case 'pending-pickup': return 'Teslimata Hazır';
+      case 'active': return 'Aktif (Kirada)';
+      case 'overdue': return 'Gecikmiş İade';
+      case 'completed': return 'Tamamlandı';
+      case 'cancelled': return 'İptal Edildi';
+    }
+  });
+
+  readonly displayStatusSeverity = computed<'success' | 'info' | 'warn' | 'danger' | 'secondary'>(() => {
+    switch (this.currentFlowState()) {
+      case 'pending-pickup': return 'warn';
+      case 'active': return 'info';
+      case 'overdue': return 'danger';
+      case 'completed': return 'success';
+      case 'cancelled': return 'secondary';
+    }
+  });
+
+  // ==================== NAVIGATION ====================
+  goToPickupInspection(): void {
+    const rent = this.rental();
+    if (rent) {
+      this.router.navigate(['/admin/inspections', rent.id, 'pickup'], {
+        queryParams: { type: 'rental' }
+      });
+    }
+  }
+
+  goToReturnInspection(): void {
+    const rent = this.rental();
+    if (rent) {
+      this.router.navigate(['/admin/inspections', rent.id, 'return'], {
+        queryParams: { type: 'rental' }
+      });
+    }
+  }
+
+  // ==================== DIALOG ====================
   openActionDialog(action: 'complete' | 'cancel'): void {
-    // ✅ İade işlemi -> Yeni Ekspertiz sayfasına yönlendir
     if (action === 'complete') {
-      const rent = this.rental();
-      if (rent) {
-        this.router.navigate(['/admin/inspections', rent.id, 'return'], {
-          queryParams: { type: 'rental' }
-        });
-      }
+      this.goToReturnInspection();
       return;
     }
 
-    // İptal işlemi -> Mevcut dialog'u aç
-    this.pendingAction.set(action);
     this.cancelReasonInput.set('');
+    this.pendingAction.set(action);
     this.displayActionDialog.set(true);
   }
 
-  // ==================== ONAYLA ====================
   confirmAction(): void {
     const rent = this.rental();
     const action = this.pendingAction();
@@ -136,32 +193,10 @@ export class RentalDetailComponent implements OnInit {
     this.isSubmitting.set(true);
 
     switch (action) {
-      // 1. ARACI İADE AL (Completed)
-      case 'complete':
-        if (!this.returnKilometerInput || this.returnKilometerInput < 0) {
-          this.messageService.add({
-            severity: 'warn',
-            summary: 'Uyarı',
-            detail: 'Lütfen geçerli bir kilometre girin.'
-          });
-          this.isSubmitting.set(false);
-          return;
-        }
-
-        this.rentalService.complete(
-          rent.id,
-          this.actualDateInput,
-          this.returnKilometerInput
-        ).subscribe({
-          next: (result) => this.handleSuccess(result),
-          error: (err) => this.handleError(err),
-          complete: () => this.isSubmitting.set(false)
-        });
-        break;
-
-      // 2. İPTAL ET (Cancelled)
-      case 'cancel':
-        if (!this.cancelReasonInput().trim()) {
+      case 'cancel': {
+        // ✅ FIX #9: signal bir kez okunuyor
+        const reason = this.cancelReasonInput().trim();
+        if (!reason) {
           this.messageService.add({
             severity: 'warn',
             summary: 'Uyarı',
@@ -171,11 +206,16 @@ export class RentalDetailComponent implements OnInit {
           return;
         }
 
-        this.rentalService.cancel(rent.id, this.cancelReasonInput()).subscribe({
+        this.rentalService.cancel(rent.id, reason).subscribe({
           next: (result) => this.handleSuccess(result),
           error: (err) => this.handleError(err),
           complete: () => this.isSubmitting.set(false)
         });
+        break;
+      }
+      // ✅ FIX #2: default case
+      default:
+        this.isSubmitting.set(false);
         break;
     }
   }
@@ -193,6 +233,13 @@ export class RentalDetailComponent implements OnInit {
       if (rent) {
         this.loadRental(rent.id);
       }
+    } else {
+      // ✅ FIX #4: isSuccessful false ise kullanıcıya bilgi ver
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Hata',
+        detail: result.errorMessages?.[0] || 'İşlem başarısız.'
+      });
     }
   }
 
@@ -204,27 +251,8 @@ export class RentalDetailComponent implements OnInit {
     });
   }
 
-  // ==================== YARDIMCILAR ====================
   goBack(): void {
     this.router.navigate(['/admin/rentals']);
-  }
-
-  getStatusSeverity(status: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
-    switch (status) {
-      case 'Active': return 'info';
-      case 'Completed': return 'success';
-      case 'Cancelled': return 'danger';
-      default: return 'secondary';
-    }
-  }
-
-  getStatusLabel(status: string): string {
-    const labels: Record<string, string> = {
-      'Active': 'Aktif (Kirada)',
-      'Completed': 'Tamamlandı',
-      'Cancelled': 'İptal Edildi',
-    };
-    return labels[status] || status;
   }
 
   getActionLabel(action: string | null): string {
@@ -234,5 +262,4 @@ export class RentalDetailComponent implements OnInit {
       default: return 'İşlem Yap';
     }
   }
-
 }

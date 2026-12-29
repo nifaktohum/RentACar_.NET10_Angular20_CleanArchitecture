@@ -144,4 +144,9 @@ export class VehicleService {
   getColorDistinct(): Observable<Result<string[]>> {
     return this.http.get<Result<string[]>>(`${this.baseUrl}/color-distinct`);
   }
+
+  getKilometerDistinct(vehicleId: string): Observable<Result<number>> {
+    return this.http.get<Result<number>>(`${this.baseUrl}/current-kilometer/${vehicleId}`
+    );
+  }
 }

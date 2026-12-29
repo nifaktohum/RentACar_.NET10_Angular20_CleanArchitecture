@@ -6,8 +6,12 @@ export interface Rental {
   startDate: string;
   endDate: string;
   totalDays: number;
-  status: string; // 'Active' | 'Completed' | 'Cancelled'
+  status: 'Pending' | 'Active' | 'Completed' | 'Cancelled' | string;
   totalPrice: number;
   fullPaymentPaid: boolean;
   createdAt: string;
+  hasPickupInspection?: boolean;
+  hasReturnInspection?: boolean;
+  pickupInspection?: unknown | null;
+  actualPickupAt?: string | null;
 }

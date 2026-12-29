@@ -1,90 +1,87 @@
 <!-- reservations.component.html -->
 <div class="reservations-container">
   <p-card>
-    <!-- Header -->
+    <!-- ==================== HEADER ==================== -->
     <div class="header-section">
       <div class="header-left">
         <h2>Rezervasyon Yönetimi</h2>
         <p>Tüm rezervasyonları listeleyin, durumlarını kontrol edin ve iptal işlemlerini yönetin.</p>
       </div>
       <div class="header-right">
-        <!-- Yeni Rezervasyon butonu ileride eklenecek -->
-        <!-- <p-button label="Yeni Rezervasyon" icon="ri-add-line" [raised]="true" (onClick)="navigateToAdd()"></p-button> -->
         <p-button severity="contrast" icon="ri-reset-left-fill" pTooltip="Yenile" tooltipPosition="top"
           (onClick)="loadReservations()" [loading]="isLoading()"></p-button>
       </div>
     </div>
 
-        <!-- ==================== İSTATİSTİK KARTLARI (YENİ) ==================== -->
-        <div class="stats-grid">
-          <div class="stat-card stat-total">
-            <div class="stat-icon">
-              <i class="ri-calendar-line"></i>
-            </div>
-            <div class="stat-content">
-              <span class="stat-label">Toplam Rezervasyon</span>
-              <span class="stat-value">{{ totalCount() }}</span>
-            </div>
-          </div>
-        
-          <div class="stat-card stat-confirmed">
-            <div class="stat-icon">
-              <i class="ri-checkbox-circle-line"></i>
-            </div>
-            <div class="stat-content">
-              <span class="stat-label">Onaylanan</span>
-              <span class="stat-value">{{ getStatusCount('Confirmed') }}</span>
-            </div>
-          </div>
-        
-          <div class="stat-card stat-pending">
-            <div class="stat-icon">
-              <i class="ri-time-line"></i>
-            </div>
-            <div class="stat-content">
-              <span class="stat-label">Ödeme Bekleyen</span>
-              <span class="stat-value">{{ getStatusCount('PendingPayment') }}</span>
-            </div>
-          </div>
-        
-          <div class="stat-card stat-active">
-            <div class="stat-icon">
-              <i class="ri-car-line"></i>
-            </div>
-            <div class="stat-content">
-              <span class="stat-label">Aktif Kiralama</span>
-              <span class="stat-value">{{ getStatusCount('Active') }}</span>
-            </div>
-          </div>
+    <!-- ==================== İSTATİSTİK KARTLARI ==================== -->
+    <div class="stats-grid">
+      <div class="stat-card stat-total">
+        <div class="stat-icon"><i class="ri-calendar-line"></i></div>
+        <div class="stat-content">
+          <span class="stat-label">Toplam Rezervasyon</span>
+          <span class="stat-value">{{ stats()?.totalCount ?? 0 }}</span>
         </div>
+      </div>
 
+      <div class="stat-card stat-confirmed">
+        <div class="stat-icon"><i class="ri-checkbox-circle-line"></i></div>
+        <div class="stat-content">
+          <span class="stat-label">Onaylanan</span>
+          <!-- ✅ FIX #7: computed -->
+          <span class="stat-value">{{ confirmedCount() }}</span>
+        </div>
+      </div>
 
-    <!-- Filtreler -->
+      <div class="stat-card stat-pending">
+        <div class="stat-icon"><i class="ri-time-line"></i></div>
+        <div class="stat-content">
+          <span class="stat-label">Ödeme Bekleyen</span>
+          <span class="stat-value">{{ pendingPaymentCount() }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card stat-active">
+        <div class="stat-icon"><i class="ri-car-line"></i></div>
+        <div class="stat-content">
+          <span class="stat-label">Aktif Kiralama</span>
+          <span class="stat-value">{{ activeCount() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== FİLTRELER ==================== -->
     <div class="filter-section">
       <div class="filter-row">
         <div class="filter-field">
           <label>Ara</label>
-          <input pInputText [(ngModel)]="filterSearch" (ngModelChange)="onFilterChange()"
+          <!-- ✅ FIX #3: signal için [ngModel] + (ngModelChange) -->
+          <input pInputText [ngModel]="filterSearch()" (ngModelChange)="filterSearch.set($event); onFilterChange()"
             placeholder="Rezervasyon no, müşteri..." class="filter-input" />
         </div>
+
         <div class="filter-field">
           <label>Durum</label>
-          <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="selectedStatus"
-            (ngModelChange)="onFilterChange()" placeholder="Durum Seç" [showClear]="true" class="filter-select">
+          <!-- ✅ FIX #3: signal için [ngModel] + (ngModelChange) -->
+          <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="selectedStatus()"
+            (ngModelChange)="selectedStatus.set($event); onFilterChange()" placeholder="Durum Seç" [showClear]="true"
+            class="filter-select">
           </p-select>
         </div>
+
         <div class="filter-field filter-reset">
           <p-button icon="ri-filter-off-line" severity="secondary" [raised]="true" (onClick)="onResetFilters()">
           </p-button>
         </div>
-            <div class="filter-field filter-count">
-              <label>Toplam</label>
-              <p-button severity="contrast" [raised]="true" class="count-badge">{{ totalCount() }}</p-button>
-            </div>
+
+        <div class="filter-field filter-count">
+          <label>Toplam</label>
+          <!-- ✅ FIX #10: span ile sadece gösterim -->
+          <span class="count-badge">{{ totalCount() }}</span>
+        </div>
       </div>
     </div>
 
-    <!-- Tablo -->
+    <!-- ==================== TABLO ==================== -->
     <div class="table-wrapper">
       <p-table [value]="reservations()" [lazy]="true" [paginator]="true" [rows]="pageSize()"
         [totalRecords]="totalCount()" [loading]="isLoading()" [rowsPerPageOptions]="[5, 10, 20, 50]"
@@ -93,7 +90,6 @@
         currentPageReportTemplate="Toplam {totalRecords} rezervasyondan {first} - {last} arası gösteriliyor"
         showCurrentPageReport="true">
 
-        <!-- Header -->
         <ng-template pTemplate="header">
           <tr>
             <th class="col-reservation-no" pSortableColumn="reservationNumber">
@@ -116,93 +112,82 @@
           </tr>
         </ng-template>
 
-        <!-- Body -->
         <ng-template pTemplate="body" let-res>
           <tr>
-            <!-- Rezervasyon No -->
             <td class="col-reservation-no">
               <span class="reservation-no-badge">{{ res.reservationNumber }}</span>
             </td>
 
-            <!-- Müşteri -->
             <td class="col-customer">
               <div class="customer-info">
-                <div class="customer-avatar">
-                  <i class="ri-user-line"></i>
-                </div>
+                <div class="customer-avatar"><i class="ri-user-line"></i></div>
                 <span class="customer-name">{{ res.customerFullName }}</span>
               </div>
             </td>
 
-            <!-- Araç -->
             <td class="col-vehicle">
               <span class="vehicle-info">{{ res.vehicleInfo }}</span>
             </td>
 
-            <!-- Tarih Aralığı -->
             <td class="col-dates">
               <div class="date-cell">
                 <span class="date-start">{{ res.plannedStartDate | date:'dd MMM yyyy' }}</span>
-                <span class="date-divider">
-                  <i class="ri-arrow-right-line"></i>
-                </span>
+                <span class="date-divider"><i class="ri-arrow-right-line"></i></span>
                 <span class="date-end">{{ res.plannedEndDate | date:'dd MMM yyyy' }}</span>
               </div>
             </td>
 
-            <!-- Gün -->
             <td class="col-days">
               <span class="days-badge">{{ res.plannedDays }} gün</span>
             </td>
 
-            <!-- Toplam Fiyat -->
             <td class="col-price">
               <span class="price-value">{{ res.totalPrice | currency:'TRY':'₺':'1.0-2' }}</span>
             </td>
 
-            <!-- Durum -->
             <td class="col-status">
-              <p-tag [value]="getStatusLabel(res.status)" [severity]="getStatusSeverity(res.status)"
-                ></p-tag>
+              <p-tag [value]="getReservationStatusLabel(res)" [severity]="getReservationStatusSeverity(res)"></p-tag>
             </td>
 
-            <!-- Ödeme -->
             <td class="col-payment">
               <div class="payment-status">
-                @if (res.depositPaid) {
+                @if (res.fullPaymentPaid) {
                 <span class="payment-badge payment-paid">
-                  <i class="ri-checkbox-circle-fill"></i>
-                  Ödendi
+                  <i class="ri-checkbox-circle-fill"></i> Tam Ödendi
+                </span>
+                } @else if (res.depositPaid) {
+                <span class="payment-badge payment-deposit">
+                  <i class="ri-time-line"></i> Kapora
                 </span>
                 } @else {
                 <span class="payment-badge payment-pending">
-                  <i class="ri-close-circle-fill"></i>
-                  Ödenmedi
+                  <i class="ri-close-circle-fill"></i> Ödenmedi
                 </span>
                 }
               </div>
             </td>
 
-            <!-- İşlemler -->
             <td class="col-actions">
               <div class="action-buttons">
-                <button pButton type="button" class="p-button-text p-button-rounded btn-detail"
-                  icon="ri-eye-line" pTooltip="Detay" tooltipPosition="top" (click)="navigateToDetail(res)">
+                <button pButton type="button" class="p-button-text p-button-rounded btn-detail" icon="ri-eye-line"
+                  pTooltip="Detay" tooltipPosition="top" (click)="navigateToDetail(res)">
                 </button>
-                <button pButton type="button" class="p-button-text p-button-rounded btn-cancel"
-                  icon="ri-close-line" pTooltip="İptal Et" tooltipPosition="top" (click)="cancelReservation(res)"
-                  [disabled]="res.status === 'Completed' || res.status === 'Cancelled' || res.status === 'Active'">
+                <button pButton type="button" class="p-button-text p-button-rounded btn-cancel" icon="ri-close-line"
+                  pTooltip="İptal Et" tooltipPosition="top" (click)="cancelReservation(res)"
+                  [disabled]="!canCancel(res)">
                 </button>
               </div>
             </td>
           </tr>
         </ng-template>
 
-        <!-- Empty Message -->
+        <!-- ✅ FIX #9: çift loading kaldırıldı -->
         <ng-template pTemplate="emptymessage">
           <tr>
             <td colspan="9" class="empty-table-message">
-              {{ isLoading() ? 'Yükleniyor...' : 'Sistemde kayıtlı rezervasyon bulunamadı.' }}
+              @if (!isLoading()) {
+              Sistemde kayıtlı rezervasyon bulunamadı.
+              }
             </td>
           </tr>
         </ng-template>

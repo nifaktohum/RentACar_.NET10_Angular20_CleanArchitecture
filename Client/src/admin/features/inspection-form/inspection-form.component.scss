@@ -2,12 +2,25 @@
   padding: 1rem;
   max-width: 1600px;
   margin: 0 auto;
+
+  ::ng-deep .w-full {
+    width: 100%;
+  }
 }
 
+textarea[readonly] {
+  background-color: #f8fafc;
+  color: var(--admin-text-muted);
+  cursor: not-allowed;
+}
+
+// ==================== PAGE HEADER ====================
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   padding: 1rem 1.5rem;
   background: white;
   border-radius: 12px;
@@ -37,6 +50,7 @@
   }
 }
 
+// ==================== GRID LAYOUT ====================
 .grid-layout {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -47,12 +61,202 @@
   }
 }
 
-.left-col, .right-col {
+.left-col,
+.right-col {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 
+// ==================== EXTRALAR ====================
+.extras-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  .extra-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: #f0fdf4;
+    border-radius: 8px;
+    border: 1px solid #bbf7d0;
+
+    .extra-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+
+      strong {
+        font-size: 0.9rem;
+        color: var(--admin-text);
+      }
+
+      small {
+        font-size: 0.75rem;
+        color: var(--admin-text-muted);
+      }
+    }
+
+    .extra-price {
+      font-weight: 700;
+      color: var(--admin-success);
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+  }
+}
+
+.add-extra-form {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+
+  ::ng-deep .extra-p-select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .qty-input {
+    width: 110px;
+    flex-shrink: 0;
+
+    ::ng-deep .p-inputnumber {
+      width: 100%;
+
+      .p-inputnumber-input {
+        width: 100%;
+        text-align: center;
+      }
+    }
+  }
+
+  ::ng-deep p-button {
+    flex-shrink: 0;
+
+    .p-button {
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+
+    .qty-input {
+      width: 100%;
+    }
+
+    ::ng-deep p-button .p-button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}
+
+.extra-option-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 1rem;
+
+  .extra-name {
+    font-weight: 500;
+    color: var(--admin-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .extra-price {
+    font-weight: 700;
+    color: var(--admin-success);
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    small {
+      font-weight: 400;
+      color: var(--admin-text-muted);
+    }
+  }
+}
+
+
+// ==================== FİYAT FARKI ====================
+.price-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+
+  .diff-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--admin-text-muted);
+
+    &.highlight {
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0.35rem 0.5rem;
+      border-radius: 6px;
+
+      &.positive {
+        background: #fef2f2;
+        color: #dc2626;
+      }
+
+      &.negative {
+        background: #f0fdf4;
+        color: #16a34a;
+      }
+    }
+  }
+}
+
+// ==================== FİYAT ÖZETİ ====================
+.price-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+
+    &.total {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--admin-text);
+    }
+
+    &.diff {
+      font-weight: 600;
+      padding: 0.35rem 0.5rem;
+      border-radius: 6px;
+
+      &.positive {
+        background: #fef2f2;
+        color: #dc2626;
+      }
+
+      &.negative {
+        background: #f0fdf4;
+        color: #16a34a;
+      }
+    }
+  }
+}
+
+// ==================== INFO GRID ====================
 .info-grid {
   display: flex;
   flex-direction: column;
@@ -61,25 +265,103 @@
   .info-item {
     display: flex;
     gap: 0.5rem;
-    label { font-weight: 600; color: var(--admin-text-muted); min-width: 100px; }
+
+    label {
+      font-weight: 600;
+      color: var(--admin-text-muted);
+      min-width: 100px;
+    }
   }
 }
 
+// ==================== FORM ROW ====================
 .form-row {
   display: flex;
   gap: 1rem;
-  align-items: flex-end;
+  align-items: flex-start;
 
   .field {
     flex: 1;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    label { font-weight: 500; font-size: 0.85rem; }
-    .required { color: #ef4444; }
+    width: 100%;
+
+    label {
+      font-weight: 500;
+      font-size: 0.85rem;
+      color: var(--admin-text);
+    }
+
+    .required {
+      color: #ef4444;
+    }
+
+    ::ng-deep .p-inputnumber {
+      width: 100%;
+
+      .p-inputnumber-input {
+        width: 100%;
+      }
+    }
+  }
+
+  ::ng-deep p-button {
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
+// ==================== KM DURUM MESAJLARI ====================
+.error-text {
+  color: #ef4444;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  font-weight: 500;
+
+  i {
+    font-size: 0.9rem;
+  }
+}
+
+.hint-text {
+  color: var(--admin-text-muted);
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  font-style: italic;
+
+  i {
+    font-size: 0.9rem;
+  }
+}
+
+// ✅ Hatalı Input Görünümü
+.inspection-page ::ng-deep .p-inputnumber.ng-invalid {
+  .p-inputnumber-input {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 1px #ef4444 !important;
+  }
+}
+
+// ✅ Readonly Input Görünümü (Pickup modunda)
+.inspection-page ::ng-deep .p-inputnumber .p-inputnumber-input[readonly] {
+  background-color: #f8fafc;
+  color: var(--admin-text-muted);
+  cursor: not-allowed;
+  font-weight: 600;
+}
+
+// ==================== DAMAGE SECTION ====================
 .damage-section {
   .damage-list {
     display: flex;
@@ -87,12 +369,24 @@
     gap: 0.5rem;
     margin-bottom: 1rem;
 
-    .empty-message { color: var(--admin-text-muted); font-style: italic; font-size: 0.9rem; }
+    h4 {
+      margin: 0 0 0.25rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .empty-message {
+      color: var(--admin-text-muted);
+      font-style: italic;
+      font-size: 0.9rem;
+      margin: 0;
+    }
 
     .damage-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.75rem;
       padding: 0.5rem 0.75rem;
       background: #fef2f2;
       border-radius: 8px;
@@ -101,7 +395,8 @@
       .damage-info {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
 
         .severity-tag {
           padding: 0.2rem 0.5rem;
@@ -109,28 +404,106 @@
           font-size: 0.7rem;
           font-weight: 700;
           text-transform: uppercase;
+
           &.severity-minor { background: #fef9c3; color: #854d0e; }
           &.severity-major { background: #fed7aa; color: #9a3412; }
           &.severity-critical { background: #fecaca; color: #991b1b; }
+        }
+
+          .damage-cost {
+          margin-left: auto;
+          font-weight: 700;
+          color: var(--admin-danger);
+          font-size: 0.85rem;
+          white-space: nowrap;
         }
       }
     }
   }
 }
 
-.add-damage-form, .add-photo-form {
+.add-damage-form {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 
-  .severity-select, .category-select {
+  h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .severity-select {
     padding: 0.6rem 0.75rem;
     border: 1px solid var(--admin-border);
     border-radius: 6px;
     background: white;
+    color: var(--admin-text);
+    flex-shrink: 0;
+
+    &:focus {
+      outline: none;
+      border-color: var(--admin-accent);
+    }
+  }
+
+  .cost-input {
+  width: 170px;
+  flex-shrink: 0;
+
+  ::ng-deep .p-inputnumber {
+    width: 100%;
+
+    .p-inputnumber-input {
+      width: 100%;
+      text-align: right;
+    }
+  }
+}
+}
+
+// ==================== PHOTO UPLOAD SECTION ====================
+.add-photo-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  .category-select {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--admin-border);
+    border-radius: 6px;
+    background: white;
+    color: var(--admin-text);
+
+    &:focus {
+      outline: none;
+      border-color: var(--admin-accent);
+    }
+  }
+
+  ::ng-deep .p-fileupload {
+    .p-fileupload-choose {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .uploading-text {
+    font-size: 0.85rem;
+    color: var(--admin-text-muted);
+
+    .spin {
+      display: inline-block;
+      animation: spin 1s linear infinite;
+    }
   }
 }
 
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+// ==================== PHOTO GRID ====================
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -140,8 +513,16 @@
     border: 1px solid var(--admin-border);
     border-radius: 8px;
     overflow: hidden;
+    background: white;
 
-    img { width: 100%; height: 100px; object-fit: cover; }
+    img,
+    video {
+      display: block;
+      width: 100%;
+      height: 100px;
+      object-fit: cover;
+    }
+
     .photo-info {
       display: flex;
       justify-content: space-between;
@@ -153,33 +534,43 @@
   }
 }
 
-.signature-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 150px;
-  border: 2px dashed var(--admin-border);
-  border-radius: 12px;
-  color: var(--admin-text-muted);
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+// ==================== NOTES ====================
+textarea.w-full {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
 
-  i { font-size: 2rem; }
+  &:focus {
+    outline: none;
+    border-color: var(--admin-accent);
+  }
 }
+
+// ==================== SIGNATURE ====================
 
 .approval-checkbox {
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
-  input { margin-top: 4px; }
-  label { font-size: 0.85rem; line-height: 1.4; }
+
+  input {
+    margin-top: 4px;
+    cursor: pointer;
+  }
+
+  label {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    cursor: pointer;
+  }
 }
 
+// ==================== ACTION BUTTONS ====================
 .action-buttons {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
-
-::ng-deep .w-full { width: 100%; }

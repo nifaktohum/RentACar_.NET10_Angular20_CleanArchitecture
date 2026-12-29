@@ -48,4 +48,13 @@ public class VehicleModelsController : BaseApiController
     var result = await Mediator.Send(command);
     return result.IsSuccessful ? Ok(result) : BadRequest(result);
   }
+
+  [HttpPatch("toggle-status/{id:guid}")]
+  public async Task<IActionResult> ToggleStatus(Guid id, CancellationToken cancellationToken)
+  {
+    var command = new ToggleVehicleModelStatusCommand(id);
+    var result = await Mediator.Send(command, cancellationToken);
+    return result.IsSuccessful ? Ok(result) : BadRequest(result);
+  }
+
 }

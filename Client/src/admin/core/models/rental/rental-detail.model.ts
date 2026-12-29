@@ -1,6 +1,6 @@
+import { RentalExtra } from "../rental-extra/rental-extra.model";
 
-
-export interface RentalDetail {
+export interface RentalDetailModel {
   id: string;
   rentalNumber: string;
   customerId: string;
@@ -25,7 +25,7 @@ export interface RentalDetail {
   fullPaymentPaid: boolean;
   fullPaymentPaidAt: string | null;
   paymentId: string | null;
-  status: string;
+  status: 'Pending' | 'Active' | 'Overdue' | 'Completed' | 'Cancelled';
   cancellationReason: string | null;
   completedAt: string | null;
   cancelledAt: string | null;
@@ -36,20 +36,21 @@ export interface RentalDetail {
   protectionDailyPrice: number | null;
   protectionDeductibleAmount: number | null;
   protectionTotalPrice: number;
+  pickupInspection: InspectionDetail | null;  
+  returnInspection: InspectionDetail | null;  
   notes: string | null;
   adminNotes: string | null;
   createdAt: string;
 }
 
-export interface RentalExtra {
+export interface InspectionDetail {
   id: string;
-  rentalId: string;
-  extraProductId: string;
-  productName: string;
-  unitPrice: number;
-  quantity: number;
-  totalPrice: number;
-  priceType: string;
-  createdAt: string;
-  createdBy: string;
+  type: 'Pickup' | 'Return';
+  kilometer: number;
+  fuelLevel: number;
+  notes: string | null;
+  customerSignatureBase64: string | null;
+  videoUrl: string | null;
+  damages: any[];
+  photos: any[];
 }

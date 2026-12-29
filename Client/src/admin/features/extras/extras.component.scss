@@ -150,10 +150,10 @@
 
       &.col-name { width: 18%; }
       &.col-price { width: 10%; text-align: center; }
-      &.col-category { width: 12%; text-align: center; }
+      &.col-category { width: 10%; text-align: center; }
       &.col-price-type { width: 10%; text-align: center; }
       &.col-order { width: 6%; text-align: center; .p-icon {margin-left: 5px; color: #fff;}}
-      &.col-recommended { width: 8%; text-align: center; }
+      &.col-recommended { width: 5%; text-align: center; }
       &.col-stock { width: 8%; text-align: center; }
       &.col-status { width: 10%; text-align: center; }
       &.col-actions { width: 12%; text-align: center; }
@@ -223,6 +223,9 @@
     // Category
     .extra-category {
       text-align: center;
+      .p-tag {
+        width: 100% !important;
+      }
     }
 
     // Price Type
@@ -235,6 +238,7 @@
         border-radius: 12px;
         font-size: 0.7rem;
         font-weight: 500;
+        width: 100%;
 
         &.daily {
           background: #dbeafe;

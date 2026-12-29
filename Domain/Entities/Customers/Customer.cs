@@ -179,6 +179,13 @@ public sealed class Customer : BaseEntity
     };
   }
 
+  // Domain/Entities/Customers/Customer.cs içinde
+  public string FullName => Type == CustomerType.Corporate
+      ? CompanyName ?? "-"
+      : string.Join(" ", new[] { FirstName, LastName }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } name
+          ? name
+          : "-";
+
   #endregion
 
 
@@ -376,6 +383,7 @@ public sealed class Customer : BaseEntity
     PhoneVerificationCode = null;
     PhoneVerificationCodeExpiresAt = null;
   }
+
 
   // ==================== SMS RESET ====================
   /// SMS şifre sıfırlama kodu set eder
